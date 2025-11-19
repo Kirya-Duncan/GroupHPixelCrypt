@@ -4,23 +4,28 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewModel="using:GroupHPixelCrypt.ViewModel"
     mc:Ignorable="d"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
 
-    <Grid>
+    <Page.Resources>
+        <viewModel:MainPageViewModel x:Name="xmlViewModel" x:Key="ViewModel" />
+    </Page.Resources>
+
+    <Grid DataContext="{StaticResource ViewModel}">
         <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Height="410" Margin="105,90,0,0"
                 VerticalAlignment="Top" Width="551">
-            <Image x:Name="sourceImage" Stretch="Uniform" />
+            <Image Stretch="Uniform" Source="{Binding Path=SourceImage, Mode=TwoWay}" />
         </Border>
 
         <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Height="410" Margin="750,90,0,0"
                 VerticalAlignment="Top" Width="551">
-            <Image x:Name="targetImage" />
+            <Image Source="{Binding Path=EmbeddedImage, Mode=TwoWay}" />
         </Border>
 
-        <Button x:Name="openButton" Content="Open" Margin="154,572,0,0" VerticalAlignment="Top"
+        <Button Content="Open" Margin="154,572,0,0" VerticalAlignment="Top"
                 Click="openButton_Click" RenderTransformOrigin="1.364,-1.068" />
-        <Button x:Name="saveButton" Content="Save" Margin="240,572,0,0" VerticalAlignment="Top"
+        <Button Content="Save" Margin="240,572,0,0" VerticalAlignment="Top"
                 Click="saveButton_Click" />
     </Grid>
 </Page>

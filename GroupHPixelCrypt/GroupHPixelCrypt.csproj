@@ -124,6 +124,10 @@
     <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Model\FileReader.cs" />
+    <Compile Include="Model\FileWriter.cs" />
+    <Compile Include="Model\HiddenMessageEmbedder.cs" />
+    <Compile Include="ViewModel\MainPageViewModel.cs" />
     <Compile Include="View\App.xaml.cs">
       <DependentUpon>App.xaml</DependentUpon>
     </Compile>

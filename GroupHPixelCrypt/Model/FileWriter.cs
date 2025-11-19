@@ -2,7 +2,6 @@ using System;
 using System.Threading.Tasks;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
-using Windows.UI;
 
 namespace GroupHPixelCrypt.Model
 {
@@ -43,20 +42,6 @@ namespace GroupHPixelCrypt.Model
                     await encoder.FlushAsync();
                 }
             }
-        }
-
-        public void SetPixelBgra8(byte[] pixels, int x, int y, Color color, uint width, uint height)
-        {
-            if (x >= width || y >= height)
-            {
-                throw new ArgumentOutOfRangeException();
-            }
-
-            var offset = (y * (int)width + x) * 4;
-            pixels[offset + 3] = color.A; // If not doing anything with alpha can skip this line
-            pixels[offset + 2] = color.R;
-            pixels[offset + 1] = color.G;
-            pixels[offset] = color.B;
         }
 
         #endregion

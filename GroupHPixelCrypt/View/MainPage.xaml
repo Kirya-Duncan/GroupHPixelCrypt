@@ -20,7 +20,7 @@
 
         <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Height="410" Margin="800,90,0,0"
                 VerticalAlignment="Top" Width="551">
-            <Image Source="{Binding Path=EmbeddedImage, Mode=TwoWay}" />
+            <Image Source="{Binding Path=MessageImage, Mode=TwoWay}" />
         </Border>
 
         <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Height="410" Margin="450,575,0,0"
@@ -29,9 +29,9 @@
         </Border>
 
         <Button Content="Open Source" Margin="300,520,0,0" VerticalAlignment="Top"
-                Click="openSourceButton_Click"/>
+                Click="openSourceButton_Click" />
         <Button Content="Open Message" Margin="675, 520, 0, 0" VerticalAlignment="Top"
-                Click="openMessageButton_Click"/>
+                Click="openMessageButton_Click" />
         <Button Content="Save Modified" Margin="1000,520,0,0" VerticalAlignment="Top"
                 Click="saveButton_Click" />
     </Grid>

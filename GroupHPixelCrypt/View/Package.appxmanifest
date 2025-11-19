@@ -30,7 +30,7 @@
   <Applications>
     <Application Id="App"
       Executable="$targetnametoken$.exe"
-      EntryPoint="ImageSandbox.App">
+      EntryPoint="GroupHPixelCrypt.View.App">
       <uap:VisualElements
         DisplayName="PixelCrypt by Ewers and Duncan"
         Square150x150Logo="Assets\Square150x150Logo.png"

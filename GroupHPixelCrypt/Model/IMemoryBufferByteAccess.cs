@@ -1,12 +1,12 @@
-﻿using System;
+using System;
 using System.Runtime.InteropServices;
 
-namespace ImageSandbox
+namespace GroupHPixelCrypt.Model
 {
     [ComImport]
     [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     [Guid("5B0D3235-4DBA-4D44-865E-8F1D0E4FD04D")]
-    unsafe interface IMemoryBufferByteAccess
+    internal interface IMemoryBufferByteAccess
     {
         void GetBuffer(out IntPtr buffer, out uint capacity);
     }

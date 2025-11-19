@@ -7,8 +7,8 @@
     <ProjectGuid>{4E191FE8-BBC1-46C3-9026-C80AC784D5D6}</ProjectGuid>
     <OutputType>AppContainerExe</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>ImageSandbox</RootNamespace>
-    <AssemblyName>ImageSandbox</AssemblyName>
+    <RootNamespace>GroupHPixelCrypt</RootNamespace>
+    <AssemblyName>GroupHPixelCrypt</AssemblyName>
     <DefaultLanguage>en-US</DefaultLanguage>
     <TargetPlatformIdentifier>UAP</TargetPlatformIdentifier>
     <TargetPlatformVersion Condition=" '$(TargetPlatformVersion)' == '' ">10.0.26100.0</TargetPlatformVersion>

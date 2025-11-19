@@ -1,31 +1,41 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
 using Windows.Storage.Pickers;
-using Windows.Storage.Streams;
 using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media.Imaging;
+using GroupHPixelCrypt.Model;
 
 // The Blank Page item template is documented at https://go.microsoft.com/fwlink/?LinkId=402352&clcid=0x409
 
-namespace ImageSandbox
+namespace GroupHPixelCrypt.View
 {
     /// <summary>
-    /// An empty page that can be used on its own or navigated to within a Frame.
+    ///     An empty page that can be used on its own or navigated to within a Frame.
     /// </summary>
     public sealed partial class MainPage : Page
     {
+        #region Data members
+
         private SoftwareBitmap modifiedSoftwareBitmap;
+
+        #endregion
+
+        #region Constructors
 
         public MainPage()
         {
             this.InitializeComponent();
         }
+
+        #endregion
+
+        #region Methods
 
         private async void openButton_Click(object sender, RoutedEventArgs e)
         {
@@ -40,7 +50,6 @@ namespace ImageSandbox
                 this.giveImageRedTint(softwareBitmap);
                 this.modifiedSoftwareBitmap = softwareBitmap;
                 await this.setImageControl(this.targetImage, softwareBitmap);
-
             }
         }
 
@@ -51,17 +60,17 @@ namespace ImageSandbox
                 softwareBitmap = SoftwareBitmap.Convert(softwareBitmap, BitmapPixelFormat.Bgra8);
             }
 
-            uint width = (uint)softwareBitmap.PixelWidth;
-            uint height = (uint)softwareBitmap.PixelHeight;
+            var width = (uint)softwareBitmap.PixelWidth;
+            var height = (uint)softwareBitmap.PixelHeight;
 
-            using (BitmapBuffer buffer = softwareBitmap.LockBuffer(BitmapBufferAccessMode.ReadWrite))
+            using (var buffer = softwareBitmap.LockBuffer(BitmapBufferAccessMode.ReadWrite))
             using (var reference = buffer.CreateReference())
             {
                 if (reference is IMemoryBufferByteAccess memoryBuffer)
                 {
-                    memoryBuffer.GetBuffer(out IntPtr data, out uint capacity);
+                    memoryBuffer.GetBuffer(out var data, out var capacity);
 
-                    byte[] pixels = new byte[capacity];
+                    var pixels = new byte[capacity];
                     Marshal.Copy(data, pixels, 0, (int)capacity);
 
                     for (var y = 0; y < height; y++)
@@ -91,7 +100,6 @@ namespace ImageSandbox
                     Marshal.Copy(pixels, 0, data, (int)capacity);
                 }
             }
-
         }
 
         private Color getPixelBgra8(byte[] pixels, int x, int y, uint width, uint height)
@@ -127,9 +135,9 @@ namespace ImageSandbox
         {
             SoftwareBitmap softwareBitmap;
 
-            using (IRandomAccessStream stream = await imageFile.OpenAsync(FileAccessMode.Read))
+            using (var stream = await imageFile.OpenAsync(FileAccessMode.Read))
             {
-                BitmapDecoder decoder = await BitmapDecoder.CreateAsync(stream);
+                var decoder = await BitmapDecoder.CreateAsync(stream);
 
                 softwareBitmap = await decoder.GetSoftwareBitmapAsync();
             }
@@ -150,7 +158,8 @@ namespace ImageSandbox
             if (softwareBitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8 ||
                 softwareBitmap.BitmapAlphaMode == BitmapAlphaMode.Straight)
             {
-                softwareBitmap = SoftwareBitmap.Convert(softwareBitmap, BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
+                softwareBitmap = SoftwareBitmap.Convert(softwareBitmap, BitmapPixelFormat.Bgra8,
+                    BitmapAlphaMode.Premultiplied);
             }
 
             var bitmapSource = new SoftwareBitmapSource();
@@ -195,9 +204,9 @@ namespace ImageSandbox
 
         private async Task saveSoftwareBitmapToFile(SoftwareBitmap softwareBitmap, StorageFile outputFile)
         {
-            using (IRandomAccessStream stream = await outputFile.OpenAsync(FileAccessMode.ReadWrite))
+            using (var stream = await outputFile.OpenAsync(FileAccessMode.ReadWrite))
             {
-                BitmapEncoder encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+                var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
                 encoder.SetSoftwareBitmap(softwareBitmap);
 
                 encoder.IsThumbnailGenerated = true;
@@ -221,12 +230,13 @@ namespace ImageSandbox
                     }
                 }
 
-                if (encoder.IsThumbnailGenerated == false)
+                if (!encoder.IsThumbnailGenerated)
                 {
                     await encoder.FlushAsync();
                 }
-
             }
         }
+
+        #endregion
     }
 }

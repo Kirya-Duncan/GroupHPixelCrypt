@@ -19,6 +19,8 @@ namespace GroupHPixelCrypt.ViewModel
 
         private ImageSource sourceImage;
         private ImageSource embeddedImage;
+        private ImageSource modifiedImage;
+
         private SoftwareBitmap modifiedSourceSoftwareBitmap;
         private readonly FileReader fileReader = new FileReader();
         private readonly FileWriter fileWriter = new FileWriter();
@@ -48,6 +50,16 @@ namespace GroupHPixelCrypt.ViewModel
             }
         }
 
+        public ImageSource ModifiedImage
+        {
+            get => this.modifiedImage;
+            private set
+            {
+                this.modifiedImage = value;
+                this.OnPropertyChanged();
+            }
+        }
+
         #endregion
 
         #region Methods
@@ -69,10 +81,21 @@ namespace GroupHPixelCrypt.ViewModel
                 var bitmapImage = await this.ObtainBitmapImage(imageFile);
                 this.SourceImage = bitmapImage;
 
-                var softwareBitmap = await this.ObtainSoftwareBitmap(imageFile);
-                this.hiddenMessageEmbedder.GiveImageRedTint(softwareBitmap);
-                this.modifiedSourceSoftwareBitmap = softwareBitmap;
-                await this.updateEmbeddedImageSource(softwareBitmap);
+                //var softwareBitmap = await this.ObtainSoftwareBitmap(imageFile);
+                //this.hiddenMessageEmbedder.GiveImageRedTint(softwareBitmap);
+                //this.modifiedSourceSoftwareBitmap = softwareBitmap;
+                //await this.updateEmbeddedImageSource(softwareBitmap);
+            }
+        }
+
+        public async Task OpenNewMessageFile()
+        {
+            var imageFile = await this.fileReader.SelectSourceImageFile();
+
+            if (imageFile != null)
+            {
+                var bitmapImage = await this.ObtainBitmapImage(imageFile);
+                this.EmbeddedImage = bitmapImage;
             }
         }
 
@@ -109,10 +132,10 @@ namespace GroupHPixelCrypt.ViewModel
 
             var bitmapSource = new SoftwareBitmapSource();
             await bitmapSource.SetBitmapAsync(softwareBitmap);
-            this.EmbeddedImage = bitmapSource;
+            this.ModifiedImage = bitmapSource;
         }
 
-        public async Task SaveEmbeddedMessageFile()
+        public async Task SaveModifiedImage()
         {
             var fileSavePicker = new FileSavePicker
             {

@@ -13,19 +13,26 @@
     </Page.Resources>
 
     <Grid DataContext="{StaticResource ViewModel}">
-        <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Height="410" Margin="105,90,0,0"
+        <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Height="410" Margin="100,90,0,0"
                 VerticalAlignment="Top" Width="551">
             <Image Stretch="Uniform" Source="{Binding Path=SourceImage, Mode=TwoWay}" />
         </Border>
 
-        <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Height="410" Margin="750,90,0,0"
+        <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Height="410" Margin="800,90,0,0"
                 VerticalAlignment="Top" Width="551">
             <Image Source="{Binding Path=EmbeddedImage, Mode=TwoWay}" />
         </Border>
 
-        <Button Content="Open" Margin="154,572,0,0" VerticalAlignment="Top"
-                Click="openButton_Click" RenderTransformOrigin="1.364,-1.068" />
-        <Button Content="Save" Margin="240,572,0,0" VerticalAlignment="Top"
+        <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Height="410" Margin="450,575,0,0"
+                VerticalAlignment="Top" Width="551">
+            <Image Source="{Binding Path=ModifiedImage, Mode=TwoWay}" />
+        </Border>
+
+        <Button Content="Open Source" Margin="300,520,0,0" VerticalAlignment="Top"
+                Click="openSourceButton_Click"/>
+        <Button Content="Open Message" Margin="675, 520, 0, 0" VerticalAlignment="Top"
+                Click="openMessageButton_Click"/>
+        <Button Content="Save Modified" Margin="1000,520,0,0" VerticalAlignment="Top"
                 Click="saveButton_Click" />
     </Grid>
 </Page>

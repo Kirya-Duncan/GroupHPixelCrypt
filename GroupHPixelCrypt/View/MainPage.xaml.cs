@@ -20,14 +20,19 @@ namespace GroupHPixelCrypt.View
 
         #region Methods
 
-        private async void openButton_Click(object sender, RoutedEventArgs e)
+        private async void openSourceButton_Click(object sender, RoutedEventArgs e)
         {
             await this.xmlViewModel.OpenNewSourceFile();
         }
 
+        private async void openMessageButton_Click(object ender, RoutedEventArgs e)
+        {
+            await this.xmlViewModel.OpenNewMessageFile();
+        }
+
         private async void saveButton_Click(object sender, RoutedEventArgs e)
         {
-            await this.xmlViewModel.SaveEmbeddedMessageFile();
+            await this.xmlViewModel.SaveModifiedImage();
         }
 
         #endregion

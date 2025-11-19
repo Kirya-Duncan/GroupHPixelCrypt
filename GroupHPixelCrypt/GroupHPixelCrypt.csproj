@@ -125,9 +125,12 @@
     <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Model\ByteMemoryManager.cs" />
     <Compile Include="Model\FileReader.cs" />
     <Compile Include="Model\FileWriter.cs" />
     <Compile Include="Model\HiddenMessageEmbedder.cs" />
+    <Compile Include="Model\HiddenMessageExtractor.cs" />
+    <Compile Include="Model\HiddenMessageValues.cs" />
     <Compile Include="Model\MessageType.cs" />
     <Compile Include="ViewModel\MainPageViewModel.cs" />
     <Compile Include="View\App.xaml.cs">

@@ -5,10 +5,19 @@ using Windows.Storage;
 
 namespace GroupHPixelCrypt.Model
 {
+    /// <summary>
+    ///     Handles writing to files
+    /// </summary>
     public class FileWriter
     {
         #region Methods
 
+        /// <summary>
+        ///     Saves the given software bitmap to the given output file
+        /// </summary>
+        /// <param name="softwareBitmap">The content to write to file</param>
+        /// <param name="outputFile">The file to write the content to</param>
+        /// <returns>An async task</returns>
         public async Task SaveSoftwareBitmapToFile(SoftwareBitmap softwareBitmap, StorageFile outputFile)
         {
             using (var stream = await outputFile.OpenAsync(FileAccessMode.ReadWrite))

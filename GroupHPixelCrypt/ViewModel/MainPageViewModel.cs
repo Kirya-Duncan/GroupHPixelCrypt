@@ -12,20 +12,28 @@ using GroupHPixelCrypt.Model;
 
 namespace GroupHPixelCrypt.ViewModel
 {
+    /// <summary>
+    ///     The viewmodel for the main page
+    /// </summary>
     public class MainPageViewModel : INotifyPropertyChanged
     {
         #region Data members
 
         private SoftwareBitmap sourceBitmap;
         private SoftwareBitmap messageBitmap;
+        private SoftwareBitmap embeddedSourceBitmap;
+        private SoftwareBitmap extractedMessageBitmap;
         private ImageSource sourceImage;
         private ImageSource messageImage;
         private ImageSource modifiedImage;
+        private ImageSource embeddedSourceImage;
+        private ImageSource extractedMessageImage;
         private SoftwareBitmap modifiedSourceSoftwareBitmap;
 
         private readonly FileReader fileReader = new FileReader();
         private readonly FileWriter fileWriter = new FileWriter();
         private readonly HiddenMessageEmbedder hiddenMessageEmbedder = new HiddenMessageEmbedder();
+        private readonly HiddenMessageExtractor hiddenMessageExtractor = new HiddenMessageExtractor();
 
         #endregion
 
@@ -70,6 +78,32 @@ namespace GroupHPixelCrypt.ViewModel
             }
         }
 
+        /// <summary>
+        ///     The source for an image loaded in with a hidden message already in it
+        /// </summary>
+        public ImageSource EmbeddedSourceImage
+        {
+            get => this.embeddedSourceImage;
+            private set
+            {
+                this.embeddedSourceImage = value;
+                this.OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        ///     The source for the message extracted from another image
+        /// </summary>
+        public ImageSource ExtractedMessageImage
+        {
+            get => this.extractedMessageImage;
+            private set
+            {
+                this.extractedMessageImage = value;
+                this.OnPropertyChanged();
+            }
+        }
+
         #endregion
 
         #region Methods
@@ -94,14 +128,14 @@ namespace GroupHPixelCrypt.ViewModel
 
             if (imageFile != null)
             {
-                this.sourceBitmap = await this.ObtainSoftwareBitmap(imageFile);
-                this.SourceImage = await this.updateImageSource(imageFile);
+                this.sourceBitmap = await obtainSoftwareBitmap(imageFile);
+                this.SourceImage = await updateImageSource(imageFile);
                 await this.attemptEmbedMessageIntoSource();
             }
         }
 
         /// <summary>
-        ///     Opens an image file and uses its contents for embedded image
+        ///     Opens an image file and uses its contents for message image
         /// </summary>
         /// <returns>A Task</returns>
         public async Task OpenNewMessageFile()
@@ -110,13 +144,43 @@ namespace GroupHPixelCrypt.ViewModel
 
             if (imageFile != null)
             {
-                this.messageBitmap = await this.ObtainSoftwareBitmap(imageFile);
-                this.MessageImage = await this.updateImageSource(imageFile);
+                this.messageBitmap = await obtainSoftwareBitmap(imageFile);
+                this.MessageImage = await updateImageSource(imageFile);
                 await this.attemptEmbedMessageIntoSource();
             }
         }
 
-        private async Task<ImageSource> updateImageSource(StorageFile imageFile)
+        /// <summary>
+        ///     Opens an image file and uses its contents for embedded source image
+        /// </summary>
+        /// <returns>A Task</returns>
+        public async Task OpenNewEmbeddedSourceFile()
+        {
+            var imageFile = await this.fileReader.SelectSourceImageFile();
+
+            if (imageFile != null)
+            {
+                this.embeddedSourceBitmap = await obtainSoftwareBitmap(imageFile);
+                this.EmbeddedSourceImage = await updateImageSource(imageFile);
+                await this.attemptExtractMessageFromSource();
+            }
+        }
+
+        private static async Task<SoftwareBitmap> obtainSoftwareBitmap(StorageFile imageFile)
+        {
+            SoftwareBitmap softwareBitmap;
+
+            using (var stream = await imageFile.OpenAsync(FileAccessMode.Read))
+            {
+                var decoder = await BitmapDecoder.CreateAsync(stream);
+
+                softwareBitmap = await decoder.GetSoftwareBitmapAsync();
+            }
+
+            return softwareBitmap;
+        }
+
+        private static async Task<ImageSource> updateImageSource(StorageFile imageFile)
         {
             if (imageFile != null)
             {
@@ -142,27 +206,24 @@ namespace GroupHPixelCrypt.ViewModel
                 var bitsPerColorChannel = (byte)8;
                 var encrypt = false;
 
-                this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap, bitsPerColorChannel, false, MessageType.Image);
+                this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
+                    bitsPerColorChannel, encrypt, MessageType.Image);
                 this.modifiedSourceSoftwareBitmap = this.sourceBitmap;
-                await this.updateModifiedImageSource(this.modifiedSourceSoftwareBitmap);
+                this.ModifiedImage = await updateImageSource(this.modifiedSourceSoftwareBitmap);
             }
         }
 
-        public async Task<SoftwareBitmap> ObtainSoftwareBitmap(StorageFile imageFile)
+        private async Task attemptExtractMessageFromSource()
         {
-            SoftwareBitmap softwareBitmap;
-
-            using (var stream = await imageFile.OpenAsync(FileAccessMode.Read))
+            if (this.embeddedSourceImage != null)
             {
-                var decoder = await BitmapDecoder.CreateAsync(stream);
-
-                softwareBitmap = await decoder.GetSoftwareBitmapAsync();
+                this.hiddenMessageExtractor.ExtractHiddenMessage(this.embeddedSourceBitmap);
+                this.extractedMessageBitmap = this.embeddedSourceBitmap;
+                this.ExtractedMessageImage = await updateImageSource(this.extractedMessageBitmap);
             }
-
-            return softwareBitmap;
         }
 
-        private async Task updateModifiedImageSource(SoftwareBitmap softwareBitmap)
+        private static async Task<ImageSource> updateImageSource(SoftwareBitmap softwareBitmap)
         {
             if (softwareBitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8 ||
                 softwareBitmap.BitmapAlphaMode == BitmapAlphaMode.Straight)
@@ -173,7 +234,7 @@ namespace GroupHPixelCrypt.ViewModel
 
             var bitmapSource = new SoftwareBitmapSource();
             await bitmapSource.SetBitmapAsync(softwareBitmap);
-            this.ModifiedImage = bitmapSource;
+            return bitmapSource;
         }
 
         /// <summary>

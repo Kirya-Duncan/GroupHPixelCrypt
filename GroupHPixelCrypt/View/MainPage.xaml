@@ -10,29 +10,81 @@
 
     <Page.Resources>
         <viewModel:MainPageViewModel x:Name="xmlViewModel" x:Key="ViewModel" />
+        <x:String x:Key="EmbedHeader">Embed new hidden message</x:String>
+        <x:Int32 x:Key="EmbedHeaderRow">0</x:Int32>
+        <x:Int32 x:Key="EmbedImagesRow">1</x:Int32>
+        <x:Int32 x:Key="EmbedButtonsRow">2</x:Int32>
+        <x:String x:Key="ExtractHeader">Extract existing hidden message</x:String>
+        <x:Int32 x:Key="ExtractHeaderRow">3</x:Int32>
+        <x:Int32 x:Key="ExtractImagesRow">4</x:Int32>
+        <x:Int32 x:Key="ExtractButtonsRow">5</x:Int32>
     </Page.Resources>
 
     <Grid DataContext="{StaticResource ViewModel}">
-        <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Height="410" Margin="100,90,0,0"
-                VerticalAlignment="Top" Width="551">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Column="0" Grid.ColumnSpan="5" Grid.Row="{StaticResource EmbedHeaderRow}"
+                   Text="{StaticResource EmbedHeader}" FontSize="50" HorizontalAlignment="Center" />
+
+        <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="0"
+                Grid.Row="{StaticResource EmbedImagesRow}">
             <Image Stretch="Uniform" Source="{Binding Path=SourceImage, Mode=TwoWay}" />
         </Border>
 
-        <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Height="410" Margin="800,90,0,0"
-                VerticalAlignment="Top" Width="551">
+        <TextBlock Grid.Column="1" Grid.Row="{StaticResource EmbedImagesRow}" Text="+" FontSize="50"
+                   VerticalAlignment="Center" />
+
+        <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="2"
+                Grid.Row="{StaticResource EmbedImagesRow}">
             <Image Source="{Binding Path=MessageImage, Mode=TwoWay}" />
         </Border>
 
-        <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Height="410" Margin="450,575,0,0"
-                VerticalAlignment="Top" Width="551">
+        <TextBlock Grid.Column="3" Grid.Row="{StaticResource EmbedImagesRow}" Text="=" FontSize="50"
+                   VerticalAlignment="Center" />
+
+        <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="4"
+                Grid.Row="{StaticResource EmbedImagesRow}">
             <Image Source="{Binding Path=ModifiedImage, Mode=TwoWay}" />
         </Border>
 
-        <Button Content="Open Source" Margin="300,520,0,0" VerticalAlignment="Top"
-                Click="openSourceButton_Click" />
-        <Button Content="Open Message" Margin="675, 520, 0, 0" VerticalAlignment="Top"
-                Click="openMessageButton_Click" />
-        <Button Content="Save Modified" Margin="1000,520,0,0" VerticalAlignment="Top"
-                Click="saveButton_Click" />
+        <Button Content="Open Source" Grid.Column="0" Grid.Row="{StaticResource EmbedButtonsRow}"
+                HorizontalAlignment="Center" Click="openSourceButton_Click" />
+        <Button Content="Open Message" Grid.Column="2" Grid.Row="{StaticResource EmbedButtonsRow}"
+                HorizontalAlignment="Center" Click="openMessageButton_Click" />
+        <Button Content="Save Modified" Grid.Column="4" Grid.Row="{StaticResource EmbedButtonsRow}"
+                HorizontalAlignment="Center" Click="saveModifiedButton_Click" />
+
+        <TextBlock Grid.Column="0" Grid.ColumnSpan="5" Grid.Row="{StaticResource ExtractHeaderRow}"
+                   Text="{StaticResource ExtractHeader}" FontSize="50" HorizontalAlignment="Center" />
+
+        <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="0"
+                Grid.Row="{StaticResource ExtractImagesRow}">
+            <Image Stretch="Uniform" Source="{Binding Path=EmbeddedSourceImage, Mode=TwoWay}" />
+        </Border>
+
+        <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="4"
+                Grid.Row="{StaticResource ExtractImagesRow}">
+            <Image Source="{Binding Path=ExtractedMessageImage, Mode=TwoWay}" />
+        </Border>
+
+        <Button Content="Open Modified Source" Grid.Column="0" Grid.Row="{StaticResource ExtractButtonsRow}"
+                HorizontalAlignment="Center" Click="openModifiedSourceButton_Click" />
+        <Button Content="Save Message" Grid.Column="4" Grid.Row="{StaticResource ExtractButtonsRow}"
+                HorizontalAlignment="Center" Click="saveMessageButton_Click" />
+
     </Grid>
 </Page>

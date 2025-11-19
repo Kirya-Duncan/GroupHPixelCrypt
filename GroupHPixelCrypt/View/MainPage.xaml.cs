@@ -11,6 +11,9 @@ namespace GroupHPixelCrypt.View
     {
         #region Constructors
 
+        /// <summary>
+        ///     The main page
+        /// </summary>
         public MainPage()
         {
             this.InitializeComponent();
@@ -30,9 +33,18 @@ namespace GroupHPixelCrypt.View
             await this.xmlViewModel.OpenNewMessageFile();
         }
 
-        private async void saveButton_Click(object sender, RoutedEventArgs e)
+        private async void saveModifiedButton_Click(object sender, RoutedEventArgs e)
         {
             await this.xmlViewModel.SaveModifiedImage();
+        }
+
+        private async void openModifiedSourceButton_Click(object sender, RoutedEventArgs e)
+        {
+            await this.xmlViewModel.OpenNewEmbeddedSourceFile();
+        }
+
+        private async void saveMessageButton_Click(object sender, RoutedEventArgs e)
+        {
         }
 
         #endregion

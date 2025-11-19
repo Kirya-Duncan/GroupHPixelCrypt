@@ -45,6 +45,7 @@ namespace GroupHPixelCrypt.View
 
         private async void saveMessageButton_Click(object sender, RoutedEventArgs e)
         {
+            await this.xmlViewModel.SaveExtractedMessage();
         }
 
         #endregion

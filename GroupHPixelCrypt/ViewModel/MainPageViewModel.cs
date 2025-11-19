@@ -257,6 +257,27 @@ namespace GroupHPixelCrypt.ViewModel
             }
         }
 
+        /// <summary>
+        ///     Saves the contents of the extracted message image to a file of the user's choice
+        /// </summary>
+        /// <returns>A Task</returns>
+        public async Task SaveExtractedMessage()
+        {
+            var fileSavePicker = new FileSavePicker
+            {
+                SuggestedStartLocation = PickerLocationId.PicturesLibrary,
+                SuggestedFileName = "message"
+            };
+            fileSavePicker.FileTypeChoices.Add("PNG files", new List<string> { ".png" });
+            fileSavePicker.FileTypeChoices.Add("BMP files", new List<string> { ".bmp" });
+            var savefile = await fileSavePicker.PickSaveFileAsync();
+
+            if (savefile != null)
+            {
+                await this.fileWriter.SaveSoftwareBitmapToFile(this.extractedMessageBitmap, savefile);
+            }
+        }
+
         #endregion
     }
 }

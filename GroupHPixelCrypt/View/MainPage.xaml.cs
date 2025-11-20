@@ -1,3 +1,4 @@
+using System;
 using Windows.UI.Xaml;
 
 // The Blank Page item template is documented at https://go.microsoft.com/fwlink/?LinkId=402352&clcid=0x409
@@ -30,7 +31,21 @@ namespace GroupHPixelCrypt.View
 
         private async void openMessageButton_Click(object ender, RoutedEventArgs e)
         {
-            await this.xmlViewModel.OpenNewMessageFile();
+            try
+            {
+                await this.xmlViewModel.OpenNewMessageFile();
+            }
+            catch (Exception exception)
+            {
+                var dialog = new Windows.UI.Xaml.Controls.ContentDialog
+                {
+                    Title = "Error",
+                    Content = exception.Message,
+                    CloseButtonText = "OK"
+                };
+                await dialog.ShowAsync();
+            }
+            
         }
 
         private async void saveModifiedButton_Click(object sender, RoutedEventArgs e)

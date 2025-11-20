@@ -141,10 +141,11 @@ namespace GroupHPixelCrypt.ViewModel
         public async Task OpenNewMessageFile()
         {
             var imageFile = await this.fileReader.SelectSourceImageFile();
-
+            
             if (imageFile != null)
             {
                 this.messageBitmap = await obtainSoftwareBitmap(imageFile);
+                
                 this.MessageImage = await updateImageSource(imageFile);
                 await this.attemptEmbedMessageIntoSource();
             }
@@ -205,6 +206,14 @@ namespace GroupHPixelCrypt.ViewModel
             {
                 var bitsPerColorChannel = (byte)8;
                 var encrypt = false;
+
+                if (this.messageBitmap.PixelWidth * this.messageBitmap.PixelHeight >
+                    this.sourceBitmap.PixelWidth * this.sourceBitmap.PixelHeight)
+                {
+                    this.MessageImage = null;
+                    throw new InvalidOperationException(
+                        "Message image is too large to be embedded in source image.");
+                }
 
                 this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
                     bitsPerColorChannel, encrypt, MessageType.Image);

@@ -43,7 +43,7 @@ namespace GroupHPixelCrypt.Model
                 messageBitmap = SoftwareBitmap.Convert(messageBitmap, BitmapPixelFormat.Bgra8);
             }
 
-            if (messageTooLarge(sourceBitmap, messageBitmap))
+            if (this.MessageTooLarge(sourceBitmap, messageBitmap))
             {
                 return false;
             }
@@ -65,7 +65,7 @@ namespace GroupHPixelCrypt.Model
         /// <param name="sourceBitmap">the starting image bitmap</param>
         /// <param name="messageBitmap"> the message to be hidden bitMap</param>
         /// <returns></returns>
-        public bool messageTooLarge(SoftwareBitmap sourceBitmap, SoftwareBitmap messageBitmap)
+        public bool MessageTooLarge(SoftwareBitmap sourceBitmap, SoftwareBitmap messageBitmap)
         {
             var sourceWidth = (uint)sourceBitmap.PixelWidth;
             var sourceHeight = (uint)sourceBitmap.PixelHeight;

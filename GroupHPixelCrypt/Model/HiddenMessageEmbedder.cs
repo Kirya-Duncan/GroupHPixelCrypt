@@ -59,7 +59,13 @@ namespace GroupHPixelCrypt.Model
             return true;
         }
 
-        private static bool messageTooLarge(SoftwareBitmap sourceBitmap, SoftwareBitmap messageBitmap)
+        /// <summary>
+        /// returns true if the hidden message is too large to be put into the source image bitmap
+        /// </summary>
+        /// <param name="sourceBitmap">the starting image bitmap</param>
+        /// <param name="messageBitmap"> the message to be hidden bitMap</param>
+        /// <returns></returns>
+        public bool messageTooLarge(SoftwareBitmap sourceBitmap, SoftwareBitmap messageBitmap)
         {
             var sourceWidth = (uint)sourceBitmap.PixelWidth;
             var sourceHeight = (uint)sourceBitmap.PixelHeight;

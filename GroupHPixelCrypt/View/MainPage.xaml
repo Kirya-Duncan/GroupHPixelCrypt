@@ -63,8 +63,14 @@
 
         <Button Content="Open Source" Grid.Column="0" Grid.Row="{StaticResource EmbedButtonsRow}"
                 HorizontalAlignment="Center" Click="openSourceButton_Click" />
-        <Button Content="Open Message" Grid.Column="2" Grid.Row="{StaticResource EmbedButtonsRow}"
-                HorizontalAlignment="Center" Click="openMessageButton_Click" />
+        <StackPanel Orientation="Horizontal" Grid.Column="2" Grid.Row="{StaticResource EmbedButtonsRow}" HorizontalAlignment="Center">
+            <Button Content="Open Message"
+                    Margin="0,0,10,0"
+                    Click="openMessageButton_Click" />
+            <Button Content="Open text message"
+                    Margin="10,0,0,0"
+                    Click="openTextMessageButton_Click" />
+        </StackPanel>
         <Button Content="Save Modified" Grid.Column="4" Grid.Row="{StaticResource EmbedButtonsRow}"
                 HorizontalAlignment="Center" Click="saveModifiedButton_Click" />
 

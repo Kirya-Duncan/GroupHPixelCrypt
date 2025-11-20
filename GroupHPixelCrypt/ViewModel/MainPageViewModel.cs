@@ -207,8 +207,7 @@ namespace GroupHPixelCrypt.ViewModel
                 var bitsPerColorChannel = (byte)8;
                 var encrypt = false;
 
-                if (this.messageBitmap.PixelWidth * this.messageBitmap.PixelHeight >
-                    this.sourceBitmap.PixelWidth * this.sourceBitmap.PixelHeight)
+                if (this.hiddenMessageEmbedder.messageTooLarge(this.sourceBitmap, this.messageBitmap))
                 {
                     this.MessageImage = null;
                     throw new InvalidOperationException(

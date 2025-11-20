@@ -123,8 +123,8 @@ namespace GroupHPixelCrypt.Model
             else
             {
                 var pixelIsWhite = messagePixelColor.Equals(HiddenMessageValues.White);
-                var monochromeMask = pixelIsWhite ? (byte)0xFF : (byte)0xFE;
-                sourcePixelColor.B &= monochromeMask;
+                var monochromeMask = pixelIsWhite ? (byte)0x01 : (byte)0x00;
+                sourcePixelColor.B |= monochromeMask;
             }
 
             ByteMemoryManager.SetPixelBgra8(sourcePixels, x, y, sourcePixelColor, sourceWidth, sourceHeight);

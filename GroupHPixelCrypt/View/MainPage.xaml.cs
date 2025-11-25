@@ -39,6 +39,7 @@ namespace GroupHPixelCrypt.View
             {
                 var dialog = new Windows.UI.Xaml.Controls.ContentDialog
                 {
+                    
                     Title = "Error",
                     Content = exception.Message,
                     CloseButtonText = "OK"

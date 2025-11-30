@@ -67,7 +67,7 @@ namespace GroupHPixelCrypt.View
         private async void openTextMessageButton_Click(object sender, RoutedEventArgs e)
         {
             //todo
-           // await this.xmlViewModel.OpenNewTextMessageFile();
+            await this.xmlViewModel.EmbedTextFromFileAsync();
         }
 
         #endregion

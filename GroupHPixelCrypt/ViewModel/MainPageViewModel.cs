@@ -35,6 +35,13 @@ namespace GroupHPixelCrypt.ViewModel
         private readonly HiddenMessageEmbedder hiddenMessageEmbedder = new HiddenMessageEmbedder();
         private readonly HiddenMessageExtractor hiddenMessageExtractor = new HiddenMessageExtractor();
 
+        private string loadedText;
+        public string LoadedText
+        {
+            get => loadedText;
+            set { loadedText = value; OnPropertyChanged(); }
+        }
+
         #endregion
 
         #region Properties
@@ -286,6 +293,41 @@ namespace GroupHPixelCrypt.ViewModel
             {
                 await this.fileWriter.SaveSoftwareBitmapToFile(this.extractedMessageBitmap, savefile);
             }
+        }
+
+            
+        public async Task<bool> EmbedTextFromFileAsync()
+        {
+            var picker = new FileOpenPicker();
+            picker.FileTypeFilter.Add(".txt");
+            picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
+
+            StorageFile file = await picker.PickSingleFileAsync();
+            if (file == null)
+                return false; // User cancelled
+
+            string text = await FileIO.ReadTextAsync(file);
+            LoadedText = text; // Display in the view
+
+            // Clear the message image so only text is shown
+            MessageImage = null;
+
+            if (sourceBitmap == null)
+                return false;
+
+            var bitsPerColorChannel = (byte)8;
+            var encrypt = false;
+
+            var success = hiddenMessageEmbedder.EmbedHiddenMessage(
+                sourceBitmap, text, bitsPerColorChannel, encrypt, MessageType.Text);
+
+            if (success)
+            {
+                modifiedSourceSoftwareBitmap = sourceBitmap;
+                ModifiedImage = await updateImageSource(modifiedSourceSoftwareBitmap);
+            }
+
+            return success;
         }
 
         #endregion

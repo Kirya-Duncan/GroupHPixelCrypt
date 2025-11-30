@@ -1,3 +1,4 @@
+using System;
 using System.Runtime.InteropServices;
 using Windows.Graphics.Imaging;
 
@@ -28,33 +29,50 @@ namespace GroupHPixelCrypt.Model
         /// <param name="bitsPerClrChannel">The bits per color channel</param>
         /// <param name="encrypt">Will the message be encrypted</param>
         /// <param name="messageT">The type of message to be embedded</param>
-        /// <returns></returns>
-        public bool EmbedHiddenMessage(SoftwareBitmap sourceBitmap, SoftwareBitmap messageBitmap,
-            byte bitsPerClrChannel,
-            bool encrypt, MessageType messageT)
+        /// 
+        public bool EmbedHiddenMessage(SoftwareBitmap sourceBitmap, object messageContent,
+            byte bitsPerClrChannel, bool encrypt, MessageType messageT)
         {
             if (sourceBitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
             {
                 sourceBitmap = SoftwareBitmap.Convert(sourceBitmap, BitmapPixelFormat.Bgra8);
             }
 
-            if (messageBitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
-            {
-                messageBitmap = SoftwareBitmap.Convert(messageBitmap, BitmapPixelFormat.Bgra8);
-            }
-
-            if (this.messageTooLarge(sourceBitmap, messageBitmap))
-            {
-                return false;
-            }
-
             this.source = sourceBitmap;
-            this.message = messageBitmap;
             this.bitsPerColorChannel = bitsPerClrChannel;
             this.encryptMessage = encrypt;
             this.messageType = messageT;
 
-            this.modifySourceBitmap();
+            if (messageT == MessageType.Image)
+            {
+                var messageBitmap = messageContent as SoftwareBitmap;
+                if (messageBitmap == null)
+                    throw new ArgumentException("Message content must be a SoftwareBitmap for image embedding.");
+
+                if (messageBitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
+                {
+                    messageBitmap = SoftwareBitmap.Convert(messageBitmap, BitmapPixelFormat.Bgra8);
+                }
+
+                if (this.messageTooLarge(sourceBitmap, messageBitmap))
+                {
+                    return false;
+                }
+
+                this.message = messageBitmap;
+                this.modifySourceBitmap();
+            }
+            else if (messageT == MessageType.Text)
+            {
+                var text = messageContent as string;
+                if (string.IsNullOrEmpty(text))
+                    throw new ArgumentException("Message content must be a non-empty string for text embedding.");
+
+                if (text.Length * 8 > sourceBitmap.PixelWidth * sourceBitmap.PixelHeight)
+                    return false;
+
+                this.embedTextMessage(text);
+            }
 
             return true;
         }
@@ -128,6 +146,37 @@ namespace GroupHPixelCrypt.Model
             }
 
             ByteMemoryManager.SetPixelBgra8(sourcePixels, x, y, sourcePixelColor, sourceWidth, sourceHeight);
+        }
+
+        // Add this method to embed text using LSB
+        private void embedTextMessage(string message)
+        {
+            var width = this.source.PixelWidth;
+            var height = this.source.PixelHeight;
+            ByteMemoryManager.CopyPixelData(this.source, out var sourcePtr, out var sourcePixels);
+
+            int pixelIndex = 0;
+            foreach (char c in message)
+            {
+                byte ascii = (byte)c;
+                for (int bit = 7; bit >= 0; bit--)
+                {
+                    int x = pixelIndex % width;
+                    int y = pixelIndex / width;
+                    if (y >= height) break;
+
+                    var color = ByteMemoryManager.GetPixelBgra8(sourcePixels, x, y, (uint)width, (uint)height);
+
+                    byte bitValue = (byte)((ascii >> bit) & 0x01);
+                    color.B = (byte)((color.B & 0xFE) | bitValue);
+
+                    ByteMemoryManager.SetPixelBgra8(sourcePixels, x, y, color, (uint)width, (uint)height);
+
+                    pixelIndex++;
+                }
+            }
+
+            Marshal.Copy(sourcePixels, 0, sourcePtr, sourcePixels.Length);
         }
 
         #endregion

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Graphics.Imaging;
 
@@ -65,12 +66,15 @@ namespace GroupHPixelCrypt.Model
             else if (messageT == MessageType.Text)
             {
                 var text = messageContent as string;
+                Debug.WriteLine("text length " + text.Length);
+                Debug.WriteLine("bitmap size " + sourceBitmap.PixelWidth * sourceBitmap.PixelHeight);
                 if (string.IsNullOrEmpty(text))
                     throw new ArgumentException("Message content must be a non-empty string for text embedding.");
 
-                if (text.Length * 8 > sourceBitmap.PixelWidth * sourceBitmap.PixelHeight)
-                    return false;
-
+                if (text.Length * 8 > (sourceBitmap.PixelWidth * sourceBitmap.PixelHeight)){
+                   
+                    throw new ArgumentException("Message is too large to be embedded in source image.");
+                }
                 this.embedTextMessage(text);
             }
 

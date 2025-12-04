@@ -39,14 +39,7 @@ namespace GroupHPixelCrypt.View
             }
             catch (Exception exception)
             {
-                var dialog = new Windows.UI.Xaml.Controls.ContentDialog
-                {
-                    
-                    Title = "Error",
-                    Content = exception.Message,
-                    CloseButtonText = "OK"
-                };
-                await dialog.ShowAsync();
+                this.ErrorPopup(exception.Message);
             }
             
         }
@@ -68,8 +61,26 @@ namespace GroupHPixelCrypt.View
 
         private async void openTextMessageButton_Click(object sender, RoutedEventArgs e)
         {
-            //todo
-            await this.xmlViewModel.EmbedTextFromFileAsync();
+            try
+            {
+                await this.xmlViewModel.EmbedTextFromFileAsync();
+            }
+            catch (Exception exception)
+            {
+                this.ErrorPopup(exception.Message);
+            }
+
+        }
+
+        private async void ErrorPopup(string message)
+        {
+            var dialog = new Windows.UI.Xaml.Controls.ContentDialog
+            {
+                Title = "Error",
+                Content = message,
+                CloseButtonText = "OK"
+            };
+            await dialog.ShowAsync();
         }
 
         #endregion

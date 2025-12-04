@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Windows.Graphics.Imaging;
@@ -17,7 +18,7 @@ namespace GroupHPixelCrypt.ViewModel
     /// </summary>
     public class MainPageViewModel : INotifyPropertyChanged
     {
-        #region Data members
+            #region Data members
 
         private SoftwareBitmap sourceBitmap;
         private SoftwareBitmap messageBitmap;
@@ -29,6 +30,7 @@ namespace GroupHPixelCrypt.ViewModel
         private ImageSource embeddedSourceImage;
         private ImageSource extractedMessageImage;
         private SoftwareBitmap modifiedSourceSoftwareBitmap;
+        private bool isModifiedSourceAText ;
 
         private readonly FileReader fileReader = new FileReader();
         private readonly FileWriter fileWriter = new FileWriter();
@@ -40,6 +42,13 @@ namespace GroupHPixelCrypt.ViewModel
         {
             get => loadedText;
             set { loadedText = value; OnPropertyChanged(); }
+        }
+
+        private string extractedText;
+        public string ExtractedText
+        {
+            get => extractedText;
+            set { extractedText = value; OnPropertyChanged(); }
         }
 
         #endregion
@@ -135,6 +144,7 @@ namespace GroupHPixelCrypt.ViewModel
 
             if (imageFile != null)
             {
+             
                 this.sourceBitmap = await obtainSoftwareBitmap(imageFile);
                 this.SourceImage = await updateImageSource(imageFile);
                 await this.attemptEmbedMessageIntoSource();
@@ -170,7 +180,24 @@ namespace GroupHPixelCrypt.ViewModel
             {
                 this.embeddedSourceBitmap = await obtainSoftwareBitmap(imageFile);
                 this.EmbeddedSourceImage = await updateImageSource(imageFile);
-                await this.attemptExtractMessageFromSource();
+
+                var messageType = this.hiddenMessageExtractor.DetectMessageType(this.embeddedSourceBitmap);
+
+                if (messageType == MessageType.Text)
+                {
+                    this.ExtractedText = this.hiddenMessageExtractor.ExtractHiddenText(this.embeddedSourceBitmap);
+                    this.ExtractedMessageImage = null;
+                    Debug.WriteLine("extracted text  : " + this.ExtractedText);
+                }
+                else if (messageType == MessageType.Image)
+                {
+                    this.ExtractedText = null;
+                    await this.attemptExtractMessageFromSource();
+                }
+                else
+                {
+                    Debug.WriteLine("No hidden message detected.");
+                }
             }
         }
 
@@ -234,9 +261,17 @@ namespace GroupHPixelCrypt.ViewModel
         {
             if (this.embeddedSourceImage != null)
             {
-                this.hiddenMessageExtractor.ExtractHiddenMessage(this.embeddedSourceBitmap);
-                this.extractedMessageBitmap = this.embeddedSourceBitmap;
-                this.ExtractedMessageImage = await updateImageSource(this.extractedMessageBitmap);
+                if (!this.isModifiedSourceAText)
+                {
+                    this.hiddenMessageExtractor.ExtractHiddenMessage(this.embeddedSourceBitmap);
+                    this.extractedMessageBitmap = this.embeddedSourceBitmap;
+                    this.ExtractedMessageImage = await updateImageSource(this.extractedMessageBitmap);
+                }
+                else
+                {
+                    this.hiddenMessageExtractor.ExtractHiddenText(this.embeddedSourceBitmap);
+
+                }
             }
         }
 

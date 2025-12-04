@@ -19,7 +19,7 @@ namespace GroupHPixelCrypt.Model
 
         #endregion
 
-        #region Methods
+            #region Methods
 
         /// <summary>
         ///     Embeds the contents of messageBitmap into sourceBitmap
@@ -151,12 +151,21 @@ namespace GroupHPixelCrypt.Model
         // Add this method to embed text using LSB
         private void embedTextMessage(string message)
         {
-            var width = this.source.PixelWidth;
-            var height = this.source.PixelHeight;
+            // Append end-of-message marker
+            string marker = HiddenMessageValues.SecretTextMessageMarker;
+            string fullMessage = message + marker;
+
+            int width = this.source.PixelWidth;
+            int height = this.source.PixelHeight;
+            int totalPixels = width * height;
+            int requiredPixels = fullMessage.Length * 8;
+            if (requiredPixels > totalPixels)
+                throw new ArgumentException("Image does not contain enough pixels for the message and marker.");
+
             ByteMemoryManager.CopyPixelData(this.source, out var sourcePtr, out var sourcePixels);
 
             int pixelIndex = 0;
-            foreach (char c in message)
+            foreach (char c in fullMessage)
             {
                 byte ascii = (byte)c;
                 for (int bit = 7; bit >= 0; bit--)

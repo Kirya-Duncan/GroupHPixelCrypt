@@ -1,3 +1,5 @@
+using System;
+using System.Net.Mime;
 using Windows.UI;
 
 namespace GroupHPixelCrypt.Model
@@ -23,6 +25,8 @@ namespace GroupHPixelCrypt.Model
         ///     Black color
         /// </summary>
         public static readonly Color Black = Color.FromArgb(255, 0, 0, 0);
+
+        public static readonly String SecretTextMessageMarker = "#-.-#";
 
         #endregion
     }

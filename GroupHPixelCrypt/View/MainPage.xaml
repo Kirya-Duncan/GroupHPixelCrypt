@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewModel="using:GroupHPixelCrypt.ViewModel"
+    xmlns:view="using:GroupHPixelCrypt.View"
     mc:Ignorable="d"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
 
@@ -18,6 +19,7 @@
         <x:Int32 x:Key="ExtractHeaderRow">3</x:Int32>
         <x:Int32 x:Key="ExtractImagesRow">4</x:Int32>
         <x:Int32 x:Key="ExtractButtonsRow">5</x:Int32>
+      
     </Page.Resources>
 
     <Grid DataContext="{StaticResource ViewModel}">
@@ -53,12 +55,11 @@
                 Grid.Row="{StaticResource EmbedImagesRow}">
             <StackPanel>
                 <Image Source="{Binding Path=MessageImage, Mode=TwoWay}" Stretch="None"/>
-                <TextBlock Text="Loaded Text Message:" Margin="0,10,0,0" FontWeight="Bold"/>
                 <TextBox Text="{Binding Path=LoadedText, Mode=OneWay}"
                          IsReadOnly="True"
                          Margin="0,2,0,0"
                          Height="500"
-                         TextWrapping="Wrap"
+                            TextWrapping="Wrap"
                          VerticalAlignment="Top"/>
             </StackPanel>
         </Border>
@@ -96,7 +97,20 @@
 
         <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="4"
                 Grid.Row="{StaticResource ExtractImagesRow}">
-            <Image Source="{Binding Path=ExtractedMessageImage, Mode=TwoWay}" />
+            <StackPanel>
+                <!-- Image shown only if ExtractedText is empty -->
+                <Image Source="{Binding Path=ExtractedMessageImage, Mode=TwoWay}" 
+                       />
+                <!-- TextBlock shown only if ExtractedText is not empty -->
+                <TextBox Text="{Binding Path = ExtractedText, Mode=OneWay}"
+                         IsReadOnly="True"
+                         Margin="0,2,0,0"
+                         Height="500"
+                            TextWrapping="Wrap"
+                         VerticalAlignment="Top"/>
+                
+                          
+            </StackPanel>
         </Border>
 
         <Button Content="Open Modified Source" Grid.Column="0" Grid.Row="{StaticResource ExtractButtonsRow}"

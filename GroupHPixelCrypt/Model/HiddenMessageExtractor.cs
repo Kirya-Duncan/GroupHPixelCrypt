@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Text;
 using Windows.Graphics.Imaging;
 
 namespace GroupHPixelCrypt.Model
@@ -17,7 +19,7 @@ namespace GroupHPixelCrypt.Model
 
         #endregion
 
-        #region Methods
+            #region Methods
 
         /// <summary>
         ///     Extracts the hidden message from source if source contains one
@@ -70,6 +72,74 @@ namespace GroupHPixelCrypt.Model
             return true;
         }
 
+        /// <summary>
+        /// Extracts a hidden text message from the image using LSB of blue channel.
+        /// </summary>
+        /// <param name="source">The image to extract text from</param>
+        /// <returns>The extracted text message</returns>
+        public string ExtractHiddenText(SoftwareBitmap source)
+        {
+            if (source.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
+            {
+                source = SoftwareBitmap.Convert(source, BitmapPixelFormat.Bgra8);
+            }
+
+            int width = source.PixelWidth;
+            int height = source.PixelHeight;
+            int totalPixels = width * height;
+
+            ByteMemoryManager.CopyPixelData(source, out var sourcePtr, out var pixels);
+
+            StringBuilder sb = new StringBuilder();
+            int pixelIndex = 0;
+            string marker = HiddenMessageValues.SecretTextMessageMarker;
+            Queue<char> lastChars = new Queue<char>(marker.Length);
+
+            while (pixelIndex + 8 <= totalPixels)
+            {
+                byte ascii = 0;
+                for (int bit = 7; bit >= 0; bit--)
+                {
+                    int x = pixelIndex % width;
+                    int y = pixelIndex / width;
+                    var color = ByteMemoryManager.GetPixelBgra8(pixels, x, y, (uint)width, (uint)height);
+                    byte bitValue = (byte)(color.B & 0x01);
+                    ascii |= (byte)(bitValue << bit);
+                    pixelIndex++;
+                }
+                char c = (char)ascii;
+                sb.Append(c);
+
+                // Track last N chars for marker detection
+                lastChars.Enqueue(c);
+                if (lastChars.Count > marker.Length)
+                    lastChars.Dequeue();
+
+                if (new string(lastChars.ToArray()) == marker)
+                {
+                    // Remove marker from result
+                    return sb.ToString(0, sb.Length - marker.Length);
+                }
+            }
+            // Marker not found, return what was extracted
+            return sb.ToString();
+        }
+        public MessageType? DetectMessageType(SoftwareBitmap source)
+        {
+            if (source.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
+                source = SoftwareBitmap.Convert(source, BitmapPixelFormat.Bgra8);
+
+            if (source.PixelWidth < 2 || source.PixelHeight < 1)
+                return null; // Not enough pixels for metadata
+
+            ByteMemoryManager.CopyPixelData(source, out var sourcePtr, out var pixels);
+
+            // Get the second pixel (x=1, y=0)
+            var pixelColor = ByteMemoryManager.GetPixelBgra8(pixels, 1, 0, (uint)source.PixelWidth, (uint)source.PixelHeight);
+
+            bool isText = (pixelColor.B & 0x01) == 1;
+            return isText ? MessageType.Text : MessageType.Image;
+        }
         #endregion
     }
 }

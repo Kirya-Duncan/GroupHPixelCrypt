@@ -1,5 +1,4 @@
 using System;
-using System.Net.Mime;
 using Windows.UI;
 
 namespace GroupHPixelCrypt.Model
@@ -26,6 +25,9 @@ namespace GroupHPixelCrypt.Model
         /// </summary>
         public static readonly Color Black = Color.FromArgb(255, 0, 0, 0);
 
+        /// <summary>
+        /// the marker that indicates the start and end of a secret text message
+        /// </summary>
         public static readonly String SecretTextMessageMarker = "#-.-#";
 
         #endregion

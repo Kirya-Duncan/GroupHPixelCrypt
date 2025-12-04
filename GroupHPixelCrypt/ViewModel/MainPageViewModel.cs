@@ -18,7 +18,7 @@ namespace GroupHPixelCrypt.ViewModel
     /// </summary>
     public class MainPageViewModel : INotifyPropertyChanged
     {
-            #region Data members
+        #region Data members
 
         private SoftwareBitmap sourceBitmap;
         private SoftwareBitmap messageBitmap;
@@ -38,17 +38,27 @@ namespace GroupHPixelCrypt.ViewModel
         private readonly HiddenMessageExtractor hiddenMessageExtractor = new HiddenMessageExtractor();
 
         private string loadedText;
+        /// <summary>
+        /// loaded text from file to be embedded
+        /// </summary>
         public string LoadedText
         {
-            get => loadedText;
-            set { loadedText = value; OnPropertyChanged(); }
+            get => this.loadedText;
+            set {
+                this.loadedText = value;
+                this.OnPropertyChanged(); }
         }
 
         private string extractedText;
+        /// <summary>
+        /// the extracted text from an image with text hidden in it
+        /// </summary>
         public string ExtractedText
         {
-            get => extractedText;
-            set { extractedText = value; OnPropertyChanged(); }
+            get => this.extractedText;
+            set {
+                this.extractedText = value;
+                this.OnPropertyChanged(); }
         }
 
         #endregion
@@ -191,7 +201,6 @@ namespace GroupHPixelCrypt.ViewModel
                 }
                 else if (messageType == MessageType.Image)
                 {
-                    this.ExtractedText = null;
                     await this.attemptExtractMessageFromSource();
                 }
                 else
@@ -330,7 +339,12 @@ namespace GroupHPixelCrypt.ViewModel
             }
         }
 
-            
+
+        /// <summary>
+        /// embeds text loaded from a file into the source image
+        /// </summary>
+        /// <returns></returns>
+        /// <exception cref="ArgumentException"></exception>
         public async Task<bool> EmbedTextFromFileAsync()
         {
             var picker = new FileOpenPicker();
@@ -339,30 +353,39 @@ namespace GroupHPixelCrypt.ViewModel
 
             StorageFile file = await picker.PickSingleFileAsync();
             if (file == null)
-                return false; // User cancelled
-
-            string text = await FileIO.ReadTextAsync(file);
-            LoadedText = text; // Display in the view
-
-            // Clear the message image so only text is shown
-            MessageImage = null;
-
-            if (sourceBitmap == null)
-                return false;
-
-            var bitsPerColorChannel = (byte)8;
-            var encrypt = false;
-
-            var success = hiddenMessageEmbedder.EmbedHiddenMessage(
-                sourceBitmap, text, bitsPerColorChannel, encrypt, MessageType.Text);
-
-            if (success)
             {
-                modifiedSourceSoftwareBitmap = sourceBitmap;
-                ModifiedImage = await updateImageSource(modifiedSourceSoftwareBitmap);
+                return false; // User cancelled
             }
 
-            return success;
+            string text = await FileIO.ReadTextAsync(file);
+            this.LoadedText = text; // Display in the view
+
+            // Clear the message image so only text is shown
+            this.MessageImage = null;
+
+            if (this.sourceBitmap == null)
+            {
+                return false;
+            }
+            var bitsPerColorChannel = (byte)8;
+            var encrypt = false;
+            try
+            {
+                var success = this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, text, bitsPerColorChannel, encrypt, MessageType.Text);
+                if (success)
+                {
+                    this.modifiedSourceSoftwareBitmap = this.sourceBitmap;
+                    this.ModifiedImage = await updateImageSource(this.modifiedSourceSoftwareBitmap);
+                }
+
+                return success;
+            }
+            catch (ArgumentException msg)
+            {
+                this.LoadedText = null;
+                throw new ArgumentException(msg.Message);
+       
+            }
         }
 
         #endregion

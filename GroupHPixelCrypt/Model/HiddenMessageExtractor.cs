@@ -13,13 +13,18 @@ namespace GroupHPixelCrypt.Model
     {
         #region Data members
 
+        private const int SecondPixelXIndex = 1;
+        private const int MinPixelWidthForMetaData = 2;
+        private const int MinPixelHeightForMetaData = 1;
+        private const int HighestBitIndex = 7;
+
         private bool isEncrypted;
         private byte bitsPerColorChannel = 8;
         private bool isImage;
 
         #endregion
 
-            #region Methods
+        #region Methods
 
         /// <summary>
         ///     Extracts the hidden message from source if source contains one
@@ -43,7 +48,7 @@ namespace GroupHPixelCrypt.Model
                 for (var x = 0; x < pixelWidth; x++)
                 {
                     var firstPixel = x == 0 && y == 0;
-                    var secondPixel = x == 1 && y == 0;
+                    var secondPixel = x == SecondPixelXIndex && y == 0;
                     var pixelColor = ByteMemoryManager.GetPixelBgra8(pixels, x, y, pixelWidth, pixelHeight);
 
                     if (firstPixel && !pixelColor.Equals(HiddenMessageValues.SecretMessageColor))
@@ -73,7 +78,7 @@ namespace GroupHPixelCrypt.Model
         }
 
         /// <summary>
-        /// Extracts a hidden text message from the image using LSB of blue channel.
+        ///     Extracts a hidden text message from the image using LSB of blue channel.
         /// </summary>
         /// <param name="source">The image to extract text from</param>
         /// <returns>The extracted text message</returns>
@@ -84,62 +89,78 @@ namespace GroupHPixelCrypt.Model
                 source = SoftwareBitmap.Convert(source, BitmapPixelFormat.Bgra8);
             }
 
-            int width = source.PixelWidth;
-            int height = source.PixelHeight;
-            int totalPixels = width * height;
+            var width = source.PixelWidth;
+            var height = source.PixelHeight;
+            var totalPixels = width * height;
 
             ByteMemoryManager.CopyPixelData(source, out var sourcePtr, out var pixels);
 
-            StringBuilder sb = new StringBuilder();
-            int pixelIndex = 0;
-            string marker = HiddenMessageValues.SecretTextMessageMarker;
-            Queue<char> lastChars = new Queue<char>(marker.Length);
+            var stringBuilder = new StringBuilder();
+            var pixelIndex = 0;
+            var marker = HiddenMessageValues.SecretTextMessageMarker;
+            var lastChars = new Queue<char>(marker.Length);
 
-            while (pixelIndex + 8 <= totalPixels)
+            while (pixelIndex + this.bitsPerColorChannel <= totalPixels)
             {
                 byte ascii = 0;
-                for (int bit = 7; bit >= 0; bit--)
+                for (var bit = HighestBitIndex; bit >= 0; bit--)
                 {
-                    int x = pixelIndex % width;
-                    int y = pixelIndex / width;
+                    var x = pixelIndex % width;
+                    var y = pixelIndex / width;
                     var color = ByteMemoryManager.GetPixelBgra8(pixels, x, y, (uint)width, (uint)height);
-                    byte bitValue = (byte)(color.B & 0x01);
+                    var bitValue = (byte)(color.B & 0x01);
                     ascii |= (byte)(bitValue << bit);
                     pixelIndex++;
                 }
-                char c = (char)ascii;
-                sb.Append(c);
+
+                var character = (char)ascii;
+                stringBuilder.Append(character);
 
                 // Track last N chars for marker detection
-                lastChars.Enqueue(c);
+                lastChars.Enqueue(character);
                 if (lastChars.Count > marker.Length)
+                {
                     lastChars.Dequeue();
+                }
 
                 if (new string(lastChars.ToArray()) == marker)
                 {
                     // Remove marker from result
-                    return sb.ToString(0, sb.Length - marker.Length);
+                    return stringBuilder.ToString(0, stringBuilder.Length - marker.Length);
                 }
             }
+
             // Marker not found, return what was extracted
-            return sb.ToString();
+            return stringBuilder.ToString();
         }
+
+        /// <summary>
+        /// gets the message type hidden in the image
+        /// </summary>
+        /// <param name="source">the source image that you are trying to find the message type</param>
+        /// <returns>the message type or null if message type is not hidden</returns>
         public MessageType? DetectMessageType(SoftwareBitmap source)
         {
+            //todo make more readable
             if (source.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
+            {
                 source = SoftwareBitmap.Convert(source, BitmapPixelFormat.Bgra8);
+            }
 
-            if (source.PixelWidth < 2 || source.PixelHeight < 1)
+            if (source.PixelWidth < MinPixelWidthForMetaData || source.PixelHeight < MinPixelHeightForMetaData)
+            {
                 return null; // Not enough pixels for metadata
+            }
 
             ByteMemoryManager.CopyPixelData(source, out var sourcePtr, out var pixels);
 
-            // Get the second pixel (x=1, y=0)
-            var pixelColor = ByteMemoryManager.GetPixelBgra8(pixels, 1, 0, (uint)source.PixelWidth, (uint)source.PixelHeight);
+            var pixelColor = ByteMemoryManager.GetPixelBgra8(pixels, SecondPixelXIndex, 0, (uint)source.PixelWidth,
+                (uint)source.PixelHeight);
 
-            bool isText = (pixelColor.B & 0x01) == 1;
+            var isText = (pixelColor.B & 0x01) == 1;
             return isText ? MessageType.Text : MessageType.Image;
         }
+
         #endregion
     }
 }

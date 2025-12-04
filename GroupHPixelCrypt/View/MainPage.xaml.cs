@@ -1,6 +1,5 @@
 using System;
 using Windows.UI.Xaml;
-using GroupHPixelCrypt.ViewModel;
 
 // The Blank Page item template is documented at https://go.microsoft.com/fwlink/?LinkId=402352&clcid=0x409
 
@@ -39,7 +38,7 @@ namespace GroupHPixelCrypt.View
             }
             catch (Exception exception)
             {
-                this.ErrorPopup(exception.Message);
+                this.errorPopup(exception.Message);
             }
             
         }
@@ -67,12 +66,13 @@ namespace GroupHPixelCrypt.View
             }
             catch (Exception exception)
             {
-                this.ErrorPopup(exception.Message);
+                this.errorPopup(exception.Message);
+                
             }
 
         }
 
-        private async void ErrorPopup(string message)
+        private async void errorPopup(string message)
         {
             var dialog = new Windows.UI.Xaml.Controls.ContentDialog
             {

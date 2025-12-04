@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Graphics.Imaging;
 
@@ -11,6 +10,9 @@ namespace GroupHPixelCrypt.Model
     public class HiddenMessageEmbedder
     {
         #region Data members
+        private const int BitsInByte = 8;
+        //todo could this be renamed?
+        private const int LeastSignificantBit = 7;
 
         private SoftwareBitmap source;
         private SoftwareBitmap message;
@@ -20,19 +22,19 @@ namespace GroupHPixelCrypt.Model
 
         #endregion
 
-            #region Methods
+        #region Methods
 
         /// <summary>
         ///     Embeds the contents of messageBitmap into sourceBitmap
         /// </summary>
         /// <param name="sourceBitmap">The source content to embed into</param>
-        /// <param name="messageBitmap">The content to embed into source</param>
+        /// <param name="messageContent">the content of the message</param>
         /// <param name="bitsPerClrChannel">The bits per color channel</param>
         /// <param name="encrypt">Will the message be encrypted</param>
-        /// <param name="messageT">The type of message to be embedded</param>
+        /// <param name="messageText">The type of message to be embedded</param>
         /// 
         public bool EmbedHiddenMessage(SoftwareBitmap sourceBitmap, object messageContent,
-            byte bitsPerClrChannel, bool encrypt, MessageType messageT)
+            byte bitsPerClrChannel, bool encrypt, MessageType messageText)
         {
             if (sourceBitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
             {
@@ -42,13 +44,15 @@ namespace GroupHPixelCrypt.Model
             this.source = sourceBitmap;
             this.bitsPerColorChannel = bitsPerClrChannel;
             this.encryptMessage = encrypt;
-            this.messageType = messageT;
+            this.messageType = messageText;
 
-            if (messageT == MessageType.Image)
+            if (messageText == MessageType.Image)
             {
                 var messageBitmap = messageContent as SoftwareBitmap;
                 if (messageBitmap == null)
+                {
                     throw new ArgumentException("Message content must be a SoftwareBitmap for image embedding.");
+                }
 
                 if (messageBitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
                 {
@@ -63,17 +67,18 @@ namespace GroupHPixelCrypt.Model
                 this.message = messageBitmap;
                 this.modifySourceBitmap();
             }
-            else if (messageT == MessageType.Text)
+            else if (messageText == MessageType.Text)
             {
                 var text = messageContent as string;
-                Debug.WriteLine("text length " + text.Length);
-                Debug.WriteLine("bitmap size " + sourceBitmap.PixelWidth * sourceBitmap.PixelHeight);
+               
                 if (string.IsNullOrEmpty(text))
-                    throw new ArgumentException("Message content must be a non-empty string for text embedding.");
+                {
+                    throw new ArgumentException("Text content must be a non-empty string for text embedding.");
+                }
 
-                if (text.Length * 8 > (sourceBitmap.PixelWidth * sourceBitmap.PixelHeight)){
+                if (text.Length * BitsInByte > (sourceBitmap.PixelWidth * sourceBitmap.PixelHeight)){
                    
-                    throw new ArgumentException("Message is too large to be embedded in source image.");
+                    throw new ArgumentException("Text message is too large to be embedded in source image.");
                 }
                 this.embedTextMessage(text);
             }
@@ -164,7 +169,9 @@ namespace GroupHPixelCrypt.Model
             int totalPixels = width * height;
             int requiredPixels = fullMessage.Length * 8;
             if (requiredPixels > totalPixels)
+            {
                 throw new ArgumentException("Image does not contain enough pixels for the message and marker.");
+            }
 
             ByteMemoryManager.CopyPixelData(this.source, out var sourcePtr, out var sourcePixels);
 
@@ -172,7 +179,7 @@ namespace GroupHPixelCrypt.Model
             foreach (char c in fullMessage)
             {
                 byte ascii = (byte)c;
-                for (int bit = 7; bit >= 0; bit--)
+                for (int bit = LeastSignificantBit; bit >= 0; bit--)
                 {
                     int x = pixelIndex % width;
                     int y = pixelIndex / width;

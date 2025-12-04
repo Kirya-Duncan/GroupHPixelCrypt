@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
 using Windows.Graphics.Imaging;
 
@@ -22,7 +23,7 @@ namespace GroupHPixelCrypt.Model
 
         #endregion
 
-        #region Methods
+            #region Methods
 
         /// <summary>
         ///     Embeds the contents of messageBitmap into sourceBitmap
@@ -76,11 +77,13 @@ namespace GroupHPixelCrypt.Model
                     throw new ArgumentException("Text content must be a non-empty string for text embedding.");
                 }
 
-                if (text.Length * BitsInByte > (sourceBitmap.PixelWidth * sourceBitmap.PixelHeight)){
-                   
+                string filteredText = string.Concat(text.Where(char.IsLetter));
+
+                if (filteredText.Length * BitsInByte > (sourceBitmap.PixelWidth * sourceBitmap.PixelHeight))
+                {
                     throw new ArgumentException("Text message is too large to be embedded in source image.");
                 }
-                this.embedTextMessage(text);
+                this.embedTextMessage(filteredText);
             }
 
             return true;

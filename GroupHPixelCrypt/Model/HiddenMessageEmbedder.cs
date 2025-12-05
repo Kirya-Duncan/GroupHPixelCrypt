@@ -12,6 +12,8 @@ namespace GroupHPixelCrypt.Model
     {
         #region Data members
         private const int BitsInByte = 8;
+
+        private const int ColorChanels = 3;
         //todo could this be renamed?
         private const int LeastSignificantBit = 7;
 
@@ -78,11 +80,22 @@ namespace GroupHPixelCrypt.Model
                 }
 
                 string filteredText = string.Concat(text.Where(char.IsLetter));
-
-                if (filteredText.Length * BitsInByte > (sourceBitmap.PixelWidth * sourceBitmap.PixelHeight))
+                string marker = HiddenMessageValues.SecretTextMessageMarker;
+                int totalMessageLength = filteredText.Length + marker.Length;
+                int totalBitsNeeded = totalMessageLength * BitsInByte;
+                
+                int totalPixels = sourceBitmap.PixelWidth * sourceBitmap.PixelHeight;
+                // Calculate minimum bits per color channel required
+                int minBitsPerChannel = (int)Math.Ceiling((double)totalBitsNeeded / (totalPixels * ColorChanels));
+                
+                if (bitsPerClrChannel < minBitsPerChannel)
                 {
-                    throw new ArgumentException("Text message is too large to be embedded in source image.");
+                    throw new ArgumentException(
+                        $"Text message is too large to be embedded in source image. " +
+                        $"You need at least {minBitsPerChannel} bits per color channel in the source image to embed this message."
+                    );
                 }
+    
                 this.embedTextMessage(filteredText);
             }
 
@@ -163,39 +176,56 @@ namespace GroupHPixelCrypt.Model
         // Add this method to embed text using LSB
         private void embedTextMessage(string message)
         {
-            // Append end-of-message marker
             string marker = HiddenMessageValues.SecretTextMessageMarker;
             string fullMessage = message + marker;
-
             int width = this.source.PixelWidth;
             int height = this.source.PixelHeight;
             int totalPixels = width * height;
-            int requiredPixels = fullMessage.Length * 8;
-            if (requiredPixels > totalPixels)
+            int bitsPerChannel = this.bitsPerColorChannel;
+            int channels = ColorChanels; // R, G, B
+
+            int totalAvailableBits = totalPixels * channels * bitsPerChannel;
+            int totalBitsNeeded = fullMessage.Length * 8;
+            if (totalBitsNeeded > totalAvailableBits)
             {
-                throw new ArgumentException("Image does not contain enough pixels for the message and marker.");
+                throw new ArgumentException("Image does not contain enough capacity for the message and marker.");
             }
 
             ByteMemoryManager.CopyPixelData(this.source, out var sourcePtr, out var sourcePixels);
 
-            int pixelIndex = 0;
-            foreach (char c in fullMessage)
+            int bitIndex = 0;
+            for (int i = 0; i < fullMessage.Length; i++)
             {
-                byte ascii = (byte)c;
-                for (int bit = LeastSignificantBit; bit >= 0; bit--)
+                byte ascii = (byte)fullMessage[i];
+                for (int bit = 7; bit >= 0; bit--)
                 {
-                    int x = pixelIndex % width;
-                    int y = pixelIndex / width;
+                    int pixelNum = bitIndex / (channels * bitsPerChannel);
+                    int channelNum = (bitIndex / bitsPerChannel) % channels;
+                    int bitInChannel = bitIndex % bitsPerChannel;
+
+                    int x = pixelNum % width;
+                    int y = pixelNum / width;
                     if (y >= height) break;
 
                     var color = ByteMemoryManager.GetPixelBgra8(sourcePixels, x, y, (uint)width, (uint)height);
 
                     byte bitValue = (byte)((ascii >> bit) & 0x01);
-                    color.B = (byte)((color.B & 0xFE) | bitValue);
+
+                    switch (channelNum)
+                    {
+                        case 0: // R
+                            color.R = (byte)((color.R & ~(1 << bitInChannel)) | (bitValue << bitInChannel));
+                            break;
+                        case 1: // G
+                            color.G = (byte)((color.G & ~(1 << bitInChannel)) | (bitValue << bitInChannel));
+                            break;
+                        case 2: // B
+                            color.B = (byte)((color.B & ~(1 << bitInChannel)) | (bitValue << bitInChannel));
+                            break;
+                    }
 
                     ByteMemoryManager.SetPixelBgra8(sourcePixels, x, y, color, (uint)width, (uint)height);
-
-                    pixelIndex++;
+                    bitIndex++;
                 }
             }
 

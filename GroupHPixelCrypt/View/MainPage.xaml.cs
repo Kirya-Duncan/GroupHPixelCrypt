@@ -62,7 +62,14 @@ namespace GroupHPixelCrypt.View
         {
             try
             {
-                await this.xmlViewModel.EmbedTextFromFileAsync();
+                // Get selected BPCC from ComboBox
+                int bitsPerChannel = 1; // Default
+                if (BitsPerChannelComboBox.SelectedItem is Windows.UI.Xaml.Controls.ComboBoxItem selectedItem)
+                {
+                    bitsPerChannel = int.Parse(selectedItem.Content.ToString());
+                }
+
+                await this.xmlViewModel.EmbedTextFromFileAsync(bitsPerChannel);
             }
             catch (Exception exception)
             {

@@ -132,7 +132,7 @@ namespace GroupHPixelCrypt.ViewModel
 
         #endregion
 
-        #region Methods
+            #region Methods
 
         /// <summary>
         ///     Fired when a property is changed
@@ -345,7 +345,7 @@ namespace GroupHPixelCrypt.ViewModel
         /// </summary>
         /// <returns></returns>
         /// <exception cref="ArgumentException"></exception>
-        public async Task<bool> EmbedTextFromFileAsync()
+        public async Task<bool> EmbedTextFromFileAsync(int bitsPerColorChannel)
         {
             var picker = new FileOpenPicker();
             picker.FileTypeFilter.Add(".txt");
@@ -367,11 +367,10 @@ namespace GroupHPixelCrypt.ViewModel
             {
                 return false;
             }
-            var bitsPerColorChannel = (byte)8;
             var encrypt = false;
             try
             {
-                var success = this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, text, bitsPerColorChannel, encrypt, MessageType.Text);
+                var success = this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, text, (byte)bitsPerColorChannel, encrypt, MessageType.Text);
                 if (success)
                 {
                     this.modifiedSourceSoftwareBitmap = this.sourceBitmap;

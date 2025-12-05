@@ -77,12 +77,24 @@
             <Button Content="Open Message"
                     Margin="0,0,10,0"
                     Click="openMessageButton_Click" />
+            <TextBlock Text="Bits per Color Channel:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <ComboBox x:Name="BitsPerChannelComboBox" Width="60" SelectedIndex="0">
+                <ComboBoxItem Content="1"/>
+                <ComboBoxItem Content="2"/>
+                <ComboBoxItem Content="3"/>
+                <ComboBoxItem Content="4"/>
+                <ComboBoxItem Content="5"/>
+                <ComboBoxItem Content="6"/>
+                <ComboBoxItem Content="7"/>
+                <ComboBoxItem Content="8"/>
+            </ComboBox>
             <Button 
                 x:Name="openTextMessageButton"
                         Content="Open text message"
                 Margin="10,0,0,0"
                 Click="openTextMessageButton_Click" />
         </StackPanel>
+
         <Button Content="Save Modified" Grid.Column="4" Grid.Row="{StaticResource EmbedButtonsRow}"
                 HorizontalAlignment="Center" Click="saveModifiedButton_Click" />
 

@@ -27,15 +27,16 @@ namespace GroupHPixelCrypt.ViewModel
         private bool encryptMessage;
         private SoftwareBitmap sourceBitmap;
         private SoftwareBitmap messageBitmap;
+        private SoftwareBitmap encryptedMessageBitmap;
         private SoftwareBitmap embeddedSourceBitmap;
         private SoftwareBitmap extractedMessageBitmap;
+        private SoftwareBitmap modifiedSourceBitmap;
         private ImageSource sourceImage;
         private ImageSource messageImage;
+        private ImageSource encryptedMessageImage;
         private ImageSource modifiedImage;
         private ImageSource embeddedSourceImage;
         private ImageSource extractedMessageImage;
-        private SoftwareBitmap modifiedSourceSoftwareBitmap;
-        private bool isModifiedSourceAText ;
 
         private readonly FileReader fileReader;
         private readonly FileWriter fileWriter;
@@ -83,10 +84,13 @@ namespace GroupHPixelCrypt.ViewModel
             }
         }
 
+        /// <summary>
+        ///     If the message will be encrypted in the modified image
+        /// </summary>
         public bool EncryptMessage
         {
             get => this.encryptMessage;
-            private set
+            set
             {
                 this.encryptMessage = value;
                 this.OnPropertyChanged();
@@ -96,7 +100,7 @@ namespace GroupHPixelCrypt.ViewModel
         /// <summary>
         ///     The command to execute when an option is clicked
         /// </summary>
-        public ICommand OptionClickedCommand { get; private set; }
+        public ICommand OptionClickedCommand { get; }
 
         /// <summary>
         ///     The source for the image that will store embedded contents
@@ -120,6 +124,19 @@ namespace GroupHPixelCrypt.ViewModel
             private set
             {
                 this.messageImage = value;
+                this.OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        ///     The source for the encrypted version of the message image
+        /// </summary>
+        public ImageSource EncryptedMessageImage
+        {
+            get => this.encryptedMessageImage;
+            private set
+            {
+                this.encryptedMessageImage = value;
                 this.OnPropertyChanged();
             }
         }
@@ -230,6 +247,7 @@ namespace GroupHPixelCrypt.ViewModel
                 this.messageBitmap = await obtainSoftwareBitmap(imageFile);
                 
                 this.MessageImage = await updateImageSource(imageFile);
+
                 await this.attemptEmbedMessageIntoSource();
             }
         }
@@ -248,20 +266,16 @@ namespace GroupHPixelCrypt.ViewModel
                 this.EmbeddedSourceImage = await updateImageSource(imageFile);
 
                 var messageType = this.hiddenMessageExtractor.DetectMessageType(this.embeddedSourceBitmap);
-
-                if (messageType == MessageType.Text)
+                Debug.WriteLine("Message type to extract is " + messageType);
+                switch (messageType)
                 {
-                    this.ExtractedText = this.hiddenMessageExtractor.ExtractHiddenText(this.embeddedSourceBitmap);
-                    this.ExtractedMessageImage = null;
-                    Debug.WriteLine("extracted text  : " + this.ExtractedText);
-                }
-                else if (messageType == MessageType.Image)
-                {
-                    await this.attemptExtractMessageFromSource();
-                }
-                else
-                {
-                    Debug.WriteLine("No hidden message detected.");
+                    case MessageType.Image:
+                        await this.attemptExtractMessageFromSource();
+                        break;
+                    case MessageType.Text:
+                        this.ExtractedText = this.hiddenMessageExtractor.ExtractHiddenText(this.embeddedSourceBitmap);
+                        this.ExtractedMessageImage = null;
+                        break;
                 }
             }
         }
@@ -306,17 +320,17 @@ namespace GroupHPixelCrypt.ViewModel
                 var bitsPerColorChannel = (byte)8;
 
                 if (!this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
-                        bitsPerColorChannel, this.encryptMessage, MessageType.Image))
+                        bitsPerColorChannel, this.EncryptMessage, MessageType.Image))
                 {
                     this.MessageImage = null;
                     throw new InvalidOperationException(
                         "Message image is too large to be embedded in source image.");
                 }
 
-                this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
-                    bitsPerColorChannel, this.encryptMessage, MessageType.Image);
-                this.modifiedSourceSoftwareBitmap = this.sourceBitmap;
-                this.ModifiedImage = await updateImageSource(this.modifiedSourceSoftwareBitmap);
+                this.modifiedSourceBitmap = this.sourceBitmap;
+                this.encryptedMessageBitmap = this.messageBitmap;
+                this.ModifiedImage = await updateImageSource(this.modifiedSourceBitmap);
+                this.EncryptedMessageImage = await updateImageSource(this.encryptedMessageBitmap);
 
             }
         }
@@ -325,17 +339,9 @@ namespace GroupHPixelCrypt.ViewModel
         {
             if (this.embeddedSourceImage != null)
             {
-                if (!this.isModifiedSourceAText)
-                {
-                    this.hiddenMessageExtractor.ExtractHiddenMessage(this.embeddedSourceBitmap);
-                    this.extractedMessageBitmap = this.embeddedSourceBitmap;
-                    this.ExtractedMessageImage = await updateImageSource(this.extractedMessageBitmap);
-                }
-                else
-                {
-                    this.hiddenMessageExtractor.ExtractHiddenText(this.embeddedSourceBitmap);
-
-                }
+                this.hiddenMessageExtractor.ExtractHiddenMessage(this.embeddedSourceBitmap);
+                this.extractedMessageBitmap = this.embeddedSourceBitmap;
+                this.ExtractedMessageImage = await updateImageSource(this.extractedMessageBitmap);
             }
         }
 
@@ -369,7 +375,7 @@ namespace GroupHPixelCrypt.ViewModel
 
             if (savefile != null)
             {
-                await this.fileWriter.SaveSoftwareBitmapToFile(this.modifiedSourceSoftwareBitmap, savefile);
+                await this.fileWriter.SaveSoftwareBitmapToFile(this.modifiedSourceBitmap, savefile);
             }
         }
 
@@ -426,8 +432,8 @@ namespace GroupHPixelCrypt.ViewModel
                 var success = this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, text, (byte)bitsPerColorChannel, this.encryptMessage, MessageType.Text);
                 if (success)
                 {
-                    this.modifiedSourceSoftwareBitmap = this.sourceBitmap;
-                    this.ModifiedImage = await updateImageSource(this.modifiedSourceSoftwareBitmap);
+                    this.modifiedSourceBitmap = this.sourceBitmap;
+                    this.ModifiedImage = await updateImageSource(this.modifiedSourceBitmap);
                 }
 
                 return success;

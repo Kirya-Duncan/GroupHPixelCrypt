@@ -1,8 +1,11 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using Windows.Graphics.Imaging;
+using Windows.UI;
+using Color = Windows.UI.Color;
 
 namespace GroupHPixelCrypt.Model
 {
@@ -21,7 +24,7 @@ namespace GroupHPixelCrypt.Model
         private SoftwareBitmap source;
         private SoftwareBitmap message;
         private byte bitsPerColorChannel;
-        private bool encryptMessage;
+        private bool messageEncrypted;
         private MessageType messageType;
 
         #endregion
@@ -35,10 +38,10 @@ namespace GroupHPixelCrypt.Model
         /// <param name="messageContent">the content of the message</param>
         /// <param name="bitsPerClrChannel">The bits per color channel</param>
         /// <param name="encrypt">Will the message be encrypted</param>
-        /// <param name="messageText">The type of message to be embedded</param>
+        /// <param name="hiddenMessageType">The type of message to be embedded</param>
         /// 
         public bool EmbedHiddenMessage(SoftwareBitmap sourceBitmap, object messageContent,
-            byte bitsPerClrChannel, bool encrypt, MessageType messageText)
+            byte bitsPerClrChannel, bool encrypt, MessageType hiddenMessageType)
         {
             if (sourceBitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
             {
@@ -47,10 +50,10 @@ namespace GroupHPixelCrypt.Model
 
             this.source = sourceBitmap;
             this.bitsPerColorChannel = bitsPerClrChannel;
-            this.encryptMessage = encrypt;
-            this.messageType = messageText;
+            this.messageEncrypted = encrypt;
+            this.messageType = hiddenMessageType;
 
-            if (messageText == MessageType.Image)
+            if (hiddenMessageType == MessageType.Image)
             {
                 if (!(messageContent is SoftwareBitmap messageBitmap))
                 {
@@ -68,9 +71,13 @@ namespace GroupHPixelCrypt.Model
                 }
 
                 this.message = messageBitmap;
+                if (this.messageEncrypted)
+                {
+                    this.encryptMessage();
+                }
                 this.modifySourceBitmap();
             }
-            else if (messageText == MessageType.Text)
+            else if (hiddenMessageType == MessageType.Text)
             {
                 var text = messageContent as string;
                
@@ -116,6 +123,50 @@ namespace GroupHPixelCrypt.Model
             return widthTooLarge || heightTooLarge;
         }
 
+        private void encryptMessage()
+        {
+            var sourceWidth = (uint)this.source.PixelWidth;
+            var sourceHeight = (uint)this.source.PixelHeight;
+            var messageWidth = (uint)this.message.PixelWidth;
+            var messageHeight = (uint)this.message.PixelHeight;
+
+            ByteMemoryManager.CopyPixelData(this.source, out var _, out var sourcePixels);
+            ByteMemoryManager.CopyPixelData(this.message, out var messagePtr, out var messagePixels);
+
+            var encryptedMessagePixels = new byte[sourcePixels.Length];
+            messagePixels.CopyTo(encryptedMessagePixels, 0);
+
+            for (var y = 0; y < sourceHeight; y++)
+            {
+                for (var x = 0; x < sourceWidth; x++)
+                {
+                    var encryptedPos = this.getEncryptedPosition(x, y, sourceWidth, sourceHeight);
+                    var encryptedColor = HiddenMessageValues.White;
+                    if (encryptedPos.X < messageWidth && encryptedPos.Y < messageHeight)
+                    {
+                        encryptedColor = ByteMemoryManager.GetPixelBgra8(messagePixels, encryptedPos.X, encryptedPos.Y, messageWidth,
+                            messageHeight);
+                    }
+                    ByteMemoryManager.SetPixelBgra8(encryptedMessagePixels, x, y, encryptedColor, sourceWidth, sourceHeight);
+                }
+            }
+
+            Marshal.Copy(encryptedMessagePixels, 0, messagePtr, encryptedMessagePixels.Length);
+        }
+
+        private Point getEncryptedPosition(int x, int y, uint width, uint height)
+        {
+            var halfWidth = (width / 2) - 1;
+            var halfHeight = (height / 2) - 1;
+            var isInLeftHalf = x <= halfWidth;
+            var isInTopHalf = y <= halfHeight;
+
+            var encryptedX = isInLeftHalf ? Math.Clamp((x + halfWidth), 0, width) : Math.Clamp((x - halfWidth), 0, width);
+            var encryptedY = isInTopHalf ? Math.Clamp((y + halfHeight), 0, height) : Math.Clamp((y - halfHeight), 0, height);
+
+            return new Point((int)encryptedX, (int)encryptedY);
+        }
+
         private void modifySourceBitmap()
         {
             var sourceWidth = (uint)this.source.PixelWidth;
@@ -140,7 +191,7 @@ namespace GroupHPixelCrypt.Model
         {
             var messageWidth = (uint)this.message.PixelWidth;
             var messageHeight = (uint)this.message.PixelHeight;
-            var encryptMask = this.encryptMessage ? (byte)0x01 : (byte)0x00;
+            var encryptMask = this.messageEncrypted ? (byte)0x01 : (byte)0x00;
             var imageMask = this.messageType == MessageType.Image ? (byte)0x00 : (byte)0x01;
 
             var isFirstPixel = x == 0 && y == 0;
@@ -159,8 +210,10 @@ namespace GroupHPixelCrypt.Model
             }
             else if (isSecondPixel)
             {
+                sourcePixelColor.R &= 0xFE;
                 sourcePixelColor.R |= encryptMask;
                 sourcePixelColor.G = this.bitsPerColorChannel;
+                sourcePixelColor.B &= 0xFE;
                 sourcePixelColor.B |= imageMask;
             }
             else
@@ -169,27 +222,7 @@ namespace GroupHPixelCrypt.Model
                 var monochromeMask = pixelIsWhite ? (byte)0x01 : (byte)0x00;
                 sourcePixelColor.B = (byte)((sourcePixelColor.B & 0xFE) | monochromeMask);
             }
-
-            if (this.encryptMessage)
-            {
-                var encryptedPosition = this.getEncryptedPosition(x, y, sourceWidth, sourceHeight);
-                x = encryptedPosition.X;
-                y = encryptedPosition.Y;
-            }
             ByteMemoryManager.SetPixelBgra8(sourcePixels, x, y, sourcePixelColor, sourceWidth, sourceHeight);
-        }
-
-        private Point getEncryptedPosition(int x, int y, uint width, uint height)
-        {
-            var halfWidth = width / 2;
-            var halfHeight = height / 2;
-            var isInLeftHalf = x <= halfWidth;
-            var isInTopHalf = y <= halfHeight;
-
-            var encryptedX = isInLeftHalf ? Math.Clamp((x + halfWidth), 0, width) : Math.Clamp((x - halfWidth), 0, width);
-            var encryptedY = isInTopHalf ? Math.Clamp((y + halfHeight), 0, height) : Math.Clamp((y - halfHeight), 0, height);
-
-            return new Point((int)encryptedX, (int)encryptedY);
         }
 
         // Add this method to embed text using LSB

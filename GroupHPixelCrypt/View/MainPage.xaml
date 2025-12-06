@@ -33,7 +33,7 @@
                     Spacing="5">
             <Button Content="Embed Message" FontSize="30" Command="{Binding OptionClickedCommand}" CommandParameter="Embed"/>
             <Button Content="Extract Message" FontSize="30" Command="{Binding OptionClickedCommand}" CommandParameter="Extract"/>
-            <CheckBox Content="Encrypt Message" FontSize="30" IsChecked="{Binding EncryptMessage}"/>
+            <CheckBox Content="Encrypt Message" FontSize="30" IsChecked="{Binding EncryptMessage, Mode=TwoWay}"/>
         </StackPanel>
 
         <Frame Grid.Column="0" Grid.Row="1" Visibility="{Binding EmbedItemsVisibility}">
@@ -64,21 +64,20 @@
 
                 <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="2"
                         Grid.Row="{StaticResource BeforeImagesRow}">
-                    <Image Source="{Binding Path=MessageImage}" Stretch="None" />
+                    <Image Source="{Binding Path=MessageImage}" Stretch="Uniform" />
                 </Border>
 
                 <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="2"
                                           Grid.Row="{StaticResource BeforeImagesRow}">
-                    <TextBox Text="{Binding Path=LoadedText}" Visibility="Collapsed"
+                    <TextBox Text="{Binding Path=LoadedText}"
                              IsReadOnly="True"
-                             Margin="0,2,0,0"
                              TextWrapping="Wrap"
                              VerticalAlignment="Top" />
                 </Border>
 
                 <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="0"
                         Grid.Row="{StaticResource AfterImagesRow}">
-                    <Image Source="{Binding Path=ModifiedImage}" />
+                    <Image Source="{Binding Path=EncryptedMessageImage}" />
                 </Border>
 
                 <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="2"
@@ -139,15 +138,6 @@
                 <TextBlock Grid.Column="0" Grid.ColumnSpan="5" Grid.Row="{StaticResource HeaderRow}"
                            FontSize="50" HorizontalAlignment="Center" Text="{StaticResource ExtractHeader}"/>
 
-                <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="2"
-                                          Grid.Row="{StaticResource BeforeImagesRow}">
-                    <TextBox Text="{Binding Path=LoadedText}"
-                             IsReadOnly="True"
-                             Margin="0,2,0,0"
-                             TextWrapping="Wrap"
-                             VerticalAlignment="Top" />
-                </Border>
-
                 <Button Content="Open Modified Image"
                         Grid.Column="2" Grid.Row="{StaticResource LoadButtonsRow}" HorizontalAlignment="Center"
                         Click="openModifiedSourceButton_Click" />
@@ -158,6 +148,14 @@
                 <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="2"
                         Grid.Row="{StaticResource BeforeImagesRow}">
                     <Image Stretch="Uniform" Source="{Binding Path=EmbeddedSourceImage}" />
+                </Border>
+
+                <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="4"
+                        Grid.Row="{StaticResource AfterImagesRow}">
+                    <TextBox Text="{Binding Path=ExtractedText}"
+                             IsReadOnly="True"
+                             TextWrapping="Wrap"
+                             VerticalAlignment="Top" />
                 </Border>
 
                 <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="4"

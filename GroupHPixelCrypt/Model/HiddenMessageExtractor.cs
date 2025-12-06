@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using Windows.Graphics.Imaging;
@@ -157,6 +158,7 @@ namespace GroupHPixelCrypt.Model
             var pixelColor = ByteMemoryManager.GetPixelBgra8(pixels, SecondPixelXIndex, 0, (uint)source.PixelWidth,
                 (uint)source.PixelHeight);
 
+            Debug.WriteLine(pixelColor.ToString());
             var isText = (pixelColor.B & 0x01) == 1;
             return isText ? MessageType.Text : MessageType.Image;
         }

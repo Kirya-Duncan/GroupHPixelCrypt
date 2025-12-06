@@ -7,6 +7,8 @@ namespace GroupHPixelCrypt.Model
 {
     public class ImageShuffler
     {
+        #region Methods
+
         public void shuffleImage(SoftwareBitmap toShuffle, int length, uint width, uint height)
         {
             var shuffleWidth = (uint)toShuffle.PixelWidth;
@@ -39,18 +41,20 @@ namespace GroupHPixelCrypt.Model
 
         private Point getShuffledPosition(int x, int y, uint width, uint height)
         {
-            var halfWidth = (width / 2) - 1;
-            var halfHeight = (height / 2) - 1;
+            var halfWidth = width / 2 - 1;
+            var halfHeight = height / 2 - 1;
             var isInLeftHalf = x <= halfWidth;
             var isInTopHalf = y <= halfHeight;
 
             var encryptedX =
-                isInLeftHalf ? Math.Clamp((x + halfWidth), 0, width) : Math.Clamp((x - halfWidth), 0, width);
+                isInLeftHalf ? Math.Clamp(x + halfWidth, 0, width) : Math.Clamp(x - halfWidth, 0, width);
             var encryptedY = isInTopHalf
-                ? Math.Clamp((y + halfHeight), 0, height)
-                : Math.Clamp((y - halfHeight), 0, height);
+                ? Math.Clamp(y + halfHeight, 0, height)
+                : Math.Clamp(y - halfHeight, 0, height);
 
             return new Point((int)encryptedX, (int)encryptedY);
         }
+
+        #endregion
     }
 }

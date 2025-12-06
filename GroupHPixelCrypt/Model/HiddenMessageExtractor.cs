@@ -21,8 +21,7 @@ namespace GroupHPixelCrypt.Model
 
         private bool isEncrypted;
         private byte bitsPerColorChannel = 8;
-        private bool isImage;
-        private ImageShuffler decrypter = new ImageShuffler();
+        private readonly ImageShuffler decrypter = new ImageShuffler();
 
         #endregion
 
@@ -62,7 +61,6 @@ namespace GroupHPixelCrypt.Model
                     {
                         this.isEncrypted = Convert.ToBoolean(pixelColor.R & 0x01);
                         this.bitsPerColorChannel = pixelColor.G;
-                        this.isImage = !Convert.ToBoolean(pixelColor.B & 0x01);
                     }
                     else
                     {
@@ -142,7 +140,7 @@ namespace GroupHPixelCrypt.Model
         }
 
         /// <summary>
-        /// gets the message type hidden in the image
+        ///     gets the message type hidden in the image
         /// </summary>
         /// <param name="source">the source image that you are trying to find the message type</param>
         /// <returns>the message type or null if message type is not hidden</returns>
@@ -159,7 +157,7 @@ namespace GroupHPixelCrypt.Model
                 return null; // Not enough pixels for metadata
             }
 
-            ByteMemoryManager.CopyPixelData(source, out var sourcePtr, out var pixels);
+            ByteMemoryManager.CopyPixelData(source, out _, out var pixels);
 
             var pixelColor = ByteMemoryManager.GetPixelBgra8(pixels, SecondPixelXIndex, 0, (uint)source.PixelWidth,
                 (uint)source.PixelHeight);

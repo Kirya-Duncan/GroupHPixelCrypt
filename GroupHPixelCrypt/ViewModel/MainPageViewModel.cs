@@ -44,32 +44,38 @@ namespace GroupHPixelCrypt.ViewModel
         private readonly HiddenMessageExtractor hiddenMessageExtractor;
 
         private string loadedText;
-        /// <summary>
-        /// loaded text from file to be embedded
-        /// </summary>
-        public string LoadedText
-        {
-            get => this.loadedText;
-            set {
-                this.loadedText = value;
-                this.OnPropertyChanged(); }
-        }
 
         private string extractedText;
-        /// <summary>
-        /// the extracted text from an image with text hidden in it
-        /// </summary>
-        public string ExtractedText
-        {
-            get => this.extractedText;
-            set {
-                this.extractedText = value;
-                this.OnPropertyChanged(); }
-        }
 
         #endregion
 
         #region Properties
+
+        /// <summary>
+        ///     loaded text from file to be embedded
+        /// </summary>
+        public string LoadedText
+        {
+            get => this.loadedText;
+            set
+            {
+                this.loadedText = value;
+                this.OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        ///     the extracted text from an image with text hidden in it
+        /// </summary>
+        public string ExtractedText
+        {
+            get => this.extractedText;
+            set
+            {
+                this.extractedText = value;
+                this.OnPropertyChanged();
+            }
+        }
 
         /// <summary>
         ///     The visibility of elements pertaining to embedding a new message
@@ -182,6 +188,8 @@ namespace GroupHPixelCrypt.ViewModel
 
         #endregion
 
+        #region Constructors
+
         public MainPageViewModel()
         {
             this.fileReader = new FileReader();
@@ -193,7 +201,14 @@ namespace GroupHPixelCrypt.ViewModel
             this.OptionClickedCommand = new OptionCommand(this.OnOptionClicked);
         }
 
+        #endregion
+
         #region Methods
+
+        /// <summary>
+        ///     Fired when a property is changed
+        /// </summary>
+        public event PropertyChangedEventHandler PropertyChanged;
 
         private void OnOptionClicked()
         {
@@ -206,11 +221,6 @@ namespace GroupHPixelCrypt.ViewModel
                 this.EmbedItemsVisibility = Visibility.Collapsed;
             }
         }
-
-        /// <summary>
-        ///     Fired when a property is changed
-        /// </summary>
-        public event PropertyChangedEventHandler PropertyChanged;
 
         private void OnPropertyChanged([CallerMemberName] string propertyName = null)
         {
@@ -227,7 +237,6 @@ namespace GroupHPixelCrypt.ViewModel
 
             if (imageFile != null)
             {
-             
                 this.sourceBitmap = await obtainSoftwareBitmap(imageFile);
                 this.SourceImage = await updateImageSource(imageFile);
                 await this.attemptEmbedMessageIntoSource();
@@ -241,11 +250,11 @@ namespace GroupHPixelCrypt.ViewModel
         public async Task OpenNewMessageFile()
         {
             var imageFile = await this.fileReader.SelectSourceImageFile();
-            
+
             if (imageFile != null)
             {
                 this.messageBitmap = await obtainSoftwareBitmap(imageFile);
-                
+
                 this.MessageImage = await updateImageSource(imageFile);
 
                 await this.attemptEmbedMessageIntoSource();
@@ -331,7 +340,6 @@ namespace GroupHPixelCrypt.ViewModel
                 this.encryptedMessageBitmap = this.messageBitmap;
                 this.ModifiedImage = await updateImageSource(this.modifiedSourceBitmap);
                 this.EncryptedMessageImage = await updateImageSource(this.encryptedMessageBitmap);
-
             }
         }
 
@@ -400,9 +408,8 @@ namespace GroupHPixelCrypt.ViewModel
             }
         }
 
-
         /// <summary>
-        /// embeds text loaded from a file into the source image
+        ///     embeds text loaded from a file into the source image
         /// </summary>
         /// <returns></returns>
         /// <exception cref="ArgumentException"></exception>
@@ -412,13 +419,13 @@ namespace GroupHPixelCrypt.ViewModel
             picker.FileTypeFilter.Add(".txt");
             picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
 
-            StorageFile file = await picker.PickSingleFileAsync();
+            var file = await picker.PickSingleFileAsync();
             if (file == null)
             {
                 return false;
             }
 
-            string text = await FileIO.ReadTextAsync(file);
+            var text = await FileIO.ReadTextAsync(file);
             this.LoadedText = text;
 
             this.MessageImage = null;
@@ -427,9 +434,11 @@ namespace GroupHPixelCrypt.ViewModel
             {
                 return false;
             }
+
             try
             {
-                var success = this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, text, (byte)bitsPerColorChannel, this.encryptMessage, MessageType.Text);
+                var success = this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, text,
+                    (byte)bitsPerColorChannel, this.encryptMessage, MessageType.Text);
                 if (success)
                 {
                     this.modifiedSourceBitmap = this.sourceBitmap;
@@ -442,7 +451,6 @@ namespace GroupHPixelCrypt.ViewModel
             {
                 this.LoadedText = null;
                 throw new ArgumentException(msg.Message);
-       
             }
         }
 

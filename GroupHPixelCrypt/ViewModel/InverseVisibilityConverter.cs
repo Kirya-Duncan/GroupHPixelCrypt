@@ -6,6 +6,8 @@ namespace GroupHPixelCrypt.ViewModel
 {
     public class InverseVisibilityConverter : IValueConverter
     {
+        #region Methods
+
         public object Convert(object value, Type targetType, object parameter, string language)
         {
             if (value is Visibility visibilityValue)
@@ -25,7 +27,9 @@ namespace GroupHPixelCrypt.ViewModel
 
         public object ConvertBack(object value, Type targetType, object parameter, string language)
         {
-            return Convert(value, targetType, parameter, language);
+            return this.Convert(value, targetType, parameter, language);
         }
+
+        #endregion
     }
 }

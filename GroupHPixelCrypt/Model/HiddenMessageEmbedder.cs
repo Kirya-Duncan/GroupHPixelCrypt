@@ -1,11 +1,7 @@
 using System;
-using System.Diagnostics;
-using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using Windows.Graphics.Imaging;
-using Windows.UI;
-using Color = Windows.UI.Color;
 
 namespace GroupHPixelCrypt.Model
 {
@@ -15,11 +11,12 @@ namespace GroupHPixelCrypt.Model
     public class HiddenMessageEmbedder
     {
         #region Data members
+
         private const int BitsInByte = 8;
-        private ImageShuffler encrypter = new ImageShuffler();
-        private const int ColorChanels = 3;
-        //todo could this be renamed?
-        private const int LeastSignificantBit = 7;
+
+        private const int ColorChannels = 3;
+
+        private readonly ImageShuffler encrypter = new ImageShuffler();
 
         private SoftwareBitmap source;
         private SoftwareBitmap message;
@@ -39,7 +36,6 @@ namespace GroupHPixelCrypt.Model
         /// <param name="bitsPerClrChannel">The bits per color channel</param>
         /// <param name="encrypt">Will the message be encrypted</param>
         /// <param name="hiddenMessageType">The type of message to be embedded</param>
-        /// 
         public bool EmbedHiddenMessage(SoftwareBitmap sourceBitmap, object messageContent,
             byte bitsPerClrChannel, bool encrypt, MessageType hiddenMessageType)
         {
@@ -73,43 +69,45 @@ namespace GroupHPixelCrypt.Model
                 this.message = messageBitmap;
                 if (this.messageEncrypted)
                 {
-                    ByteMemoryManager.CopyPixelData(this.source, out var _, out var pixels);
-                    this.encrypter.shuffleImage(this.message, pixels.Length, (uint)this.source.PixelWidth, (uint)this.source.PixelHeight);
+                    ByteMemoryManager.CopyPixelData(this.source, out _, out var pixels);
+                    this.encrypter.shuffleImage(this.message, pixels.Length, (uint)this.source.PixelWidth,
+                        (uint)this.source.PixelHeight);
                 }
+
                 this.modifySourceBitmap();
             }
             else if (hiddenMessageType == MessageType.Text)
             {
                 var text = messageContent as string;
-               
+
                 if (string.IsNullOrEmpty(text))
                 {
                     throw new ArgumentException("Text content must be a non-empty string for text embedding.");
                 }
 
-                string filteredText = string.Concat(text.Where(char.IsLetter));
-                string marker = HiddenMessageValues.SecretTextMessageMarker;
-                int totalMessageLength = filteredText.Length + marker.Length;
-                int totalBitsNeeded = totalMessageLength * BitsInByte;
-                
-                int totalPixels = sourceBitmap.PixelWidth * sourceBitmap.PixelHeight;
+                var filteredText = string.Concat(text.Where(char.IsLetter));
+                var marker = HiddenMessageValues.SecretTextMessageMarker;
+                var totalMessageLength = filteredText.Length + marker.Length;
+                var totalBitsNeeded = totalMessageLength * BitsInByte;
+
+                var totalPixels = sourceBitmap.PixelWidth * sourceBitmap.PixelHeight;
                 // Calculate minimum bits per color channel required
-                int minBitsPerChannel = (int)Math.Ceiling((double)totalBitsNeeded / (totalPixels * ColorChanels));
-                
+                var minBitsPerChannel = (int)Math.Ceiling((double)totalBitsNeeded / (totalPixels * ColorChannels));
+
                 if (bitsPerClrChannel < minBitsPerChannel)
                 {
                     throw new ArgumentException(
-                        $"Text message is too large to be embedded in source image. " +
+                        "Text message is too large to be embedded in source image. " +
                         $"You need at least {minBitsPerChannel} bits per color channel in the source image to embed this message."
                     );
                 }
-    
+
                 this.embedTextMessage(filteredText);
             }
 
             return true;
         }
-                
+
         private bool messageTooLarge(SoftwareBitmap sourceBitmap, SoftwareBitmap messageBitmap)
         {
             var sourceWidth = (uint)sourceBitmap.PixelWidth;
@@ -179,46 +177,50 @@ namespace GroupHPixelCrypt.Model
                 var monochromeMask = pixelIsWhite ? (byte)0x01 : (byte)0x00;
                 sourcePixelColor.B = (byte)((sourcePixelColor.B & 0xFE) | monochromeMask);
             }
+
             ByteMemoryManager.SetPixelBgra8(sourcePixels, x, y, sourcePixelColor, sourceWidth, sourceHeight);
         }
 
         // Add this method to embed text using LSB
-        private void embedTextMessage(string message)
+        private void embedTextMessage(string textMessage)
         {
-            string marker = HiddenMessageValues.SecretTextMessageMarker;
-            string fullMessage = message + marker;
-            int width = this.source.PixelWidth;
-            int height = this.source.PixelHeight;
-            int totalPixels = width * height;
+            var marker = HiddenMessageValues.SecretTextMessageMarker;
+            var fullMessage = textMessage + marker;
+            var width = this.source.PixelWidth;
+            var height = this.source.PixelHeight;
+            var totalPixels = width * height;
             int bitsPerChannel = this.bitsPerColorChannel;
-            int channels = ColorChanels; // R, G, B
+            var channels = ColorChannels; // R, G, B
 
-            int totalAvailableBits = totalPixels * channels * bitsPerChannel;
-            int totalBitsNeeded = fullMessage.Length * 8;
+            var totalAvailableBits = totalPixels * channels * bitsPerChannel;
+            var totalBitsNeeded = fullMessage.Length * 8;
             if (totalBitsNeeded > totalAvailableBits)
             {
-                throw new ArgumentException("Image does not contain enough capacity for the message and marker.");
+                throw new ArgumentException("Image does not contain enough capacity for the textMessage and marker.");
             }
 
             ByteMemoryManager.CopyPixelData(this.source, out var sourcePtr, out var sourcePixels);
 
-            int bitIndex = 0;
-            for (int i = 0; i < fullMessage.Length; i++)
+            var bitIndex = 0;
+            for (var i = 0; i < fullMessage.Length; i++)
             {
-                byte ascii = (byte)fullMessage[i];
-                for (int bit = 7; bit >= 0; bit--)
+                var ascii = (byte)fullMessage[i];
+                for (var bit = 7; bit >= 0; bit--)
                 {
-                    int pixelNum = bitIndex / (channels * bitsPerChannel);
-                    int channelNum = (bitIndex / bitsPerChannel) % channels;
-                    int bitInChannel = bitIndex % bitsPerChannel;
+                    var pixelNum = bitIndex / (channels * bitsPerChannel);
+                    var channelNum = bitIndex / bitsPerChannel % channels;
+                    var bitInChannel = bitIndex % bitsPerChannel;
 
-                    int x = pixelNum % width;
-                    int y = pixelNum / width;
-                    if (y >= height) break;
+                    var x = pixelNum % width;
+                    var y = pixelNum / width;
+                    if (y >= height)
+                    {
+                        break;
+                    }
 
                     var color = ByteMemoryManager.GetPixelBgra8(sourcePixels, x, y, (uint)width, (uint)height);
 
-                    byte bitValue = (byte)((ascii >> bit) & 0x01);
+                    var bitValue = (byte)((ascii >> bit) & 0x01);
 
                     switch (channelNum)
                     {

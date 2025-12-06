@@ -9,7 +9,7 @@
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
 
     <Page.Resources>
-        <viewModel:InverseVisibilityConverter x:Key="InverseVisibilityConverter"/>
+        <viewModel:InverseVisibilityConverter x:Key="InverseVisibilityConverter" />
         <viewModel:MainPageViewModel x:Name="xmlViewModel" x:Key="ViewModel" />
         <x:String x:Key="EmbedHeader">Embed new hidden message</x:String>
         <x:String x:Key="ExtractHeader">Extract existing hidden message</x:String>
@@ -22,18 +22,20 @@
 
     <Grid DataContext="{StaticResource ViewModel}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Column="0" Grid.Row="0" Orientation="Horizontal"
                     Spacing="5">
-            <Button Content="Embed Message" FontSize="30" Command="{Binding OptionClickedCommand}" CommandParameter="Embed"/>
-            <Button Content="Extract Message" FontSize="30" Command="{Binding OptionClickedCommand}" CommandParameter="Extract"/>
-            <CheckBox Content="Encrypt Message" FontSize="30" IsChecked="{Binding EncryptMessage, Mode=TwoWay}"/>
+            <Button Content="Embed Message" FontSize="30" Command="{Binding OptionClickedCommand}"
+                    CommandParameter="Embed" />
+            <Button Content="Extract Message" FontSize="30" Command="{Binding OptionClickedCommand}"
+                    CommandParameter="Extract" />
+            <CheckBox Content="Encrypt Message" FontSize="30" IsChecked="{Binding EncryptMessage, Mode=TwoWay}" />
         </StackPanel>
 
         <Frame Grid.Column="0" Grid.Row="1" Visibility="{Binding EmbedItemsVisibility}">
@@ -68,7 +70,7 @@
                 </Border>
 
                 <Border BorderBrush="Gray" Margin="10" BorderThickness="1" Grid.Column="2"
-                                          Grid.Row="{StaticResource BeforeImagesRow}">
+                        Grid.Row="{StaticResource BeforeImagesRow}">
                     <TextBox Text="{Binding Path=LoadedText}"
                              IsReadOnly="True"
                              TextWrapping="Wrap"
@@ -111,14 +113,15 @@
                 </StackPanel>
 
                 <TextBlock Text="Encrypted message" Grid.Column="0" Grid.Row="{StaticResource SaveButtonsRow}"
-                        HorizontalAlignment="Center"/>
+                           HorizontalAlignment="Center" />
 
                 <Button Content="Save Modified" Grid.Column="2" Grid.Row="{StaticResource SaveButtonsRow}"
                         HorizontalAlignment="Center" Click="saveModifiedButton_Click" />
             </Grid>
         </Frame>
 
-        <Frame Grid.Column="0" Grid.Row="1" Visibility="{Binding EmbedItemsVisibility,
+        <Frame Grid.Column="0" Grid.Row="1"
+               Visibility="{Binding EmbedItemsVisibility,
             Converter={StaticResource InverseVisibilityConverter}}">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -136,7 +139,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <TextBlock Grid.Column="0" Grid.ColumnSpan="5" Grid.Row="{StaticResource HeaderRow}"
-                           FontSize="50" HorizontalAlignment="Center" Text="{StaticResource ExtractHeader}"/>
+                           FontSize="50" HorizontalAlignment="Center" Text="{StaticResource ExtractHeader}" />
 
                 <Button Content="Open Modified Image"
                         Grid.Column="2" Grid.Row="{StaticResource LoadButtonsRow}" HorizontalAlignment="Center"

@@ -5,16 +5,30 @@ namespace GroupHPixelCrypt.ViewModel.Commands
 {
     public class OptionCommand : ICommand
     {
-        public bool EmbedShouldBeVisible { get; private set; }
+        #region Data members
 
         private readonly Action execute;
 
-        public event EventHandler CanExecuteChanged;
+        #endregion
+
+        #region Properties
+
+        public bool EmbedShouldBeVisible { get; private set; }
+
+        #endregion
+
+        #region Constructors
 
         public OptionCommand(Action toExecute)
         {
             this.execute = toExecute;
         }
+
+        #endregion
+
+        #region Methods
+
+        public event EventHandler CanExecuteChanged;
 
         public bool CanExecute(object parameter)
         {
@@ -30,5 +44,7 @@ namespace GroupHPixelCrypt.ViewModel.Commands
 
             this.execute();
         }
+
+        #endregion
     }
 }

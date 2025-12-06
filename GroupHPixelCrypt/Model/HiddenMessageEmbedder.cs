@@ -1,4 +1,5 @@
 using System;
+using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using Windows.Graphics.Imaging;
@@ -25,7 +26,7 @@ namespace GroupHPixelCrypt.Model
 
         #endregion
 
-            #region Methods
+        #region Methods
 
         /// <summary>
         ///     Embeds the contents of messageBitmap into sourceBitmap
@@ -51,8 +52,7 @@ namespace GroupHPixelCrypt.Model
 
             if (messageText == MessageType.Image)
             {
-                var messageBitmap = messageContent as SoftwareBitmap;
-                if (messageBitmap == null)
+                if (!(messageContent is SoftwareBitmap messageBitmap))
                 {
                     throw new ArgumentException("Message content must be a SoftwareBitmap for image embedding.");
                 }
@@ -170,7 +170,26 @@ namespace GroupHPixelCrypt.Model
                 sourcePixelColor.B = (byte)((sourcePixelColor.B & 0xFE) | monochromeMask);
             }
 
+            if (this.encryptMessage)
+            {
+                var encryptedPosition = this.getEncryptedPosition(x, y, sourceWidth, sourceHeight);
+                x = encryptedPosition.X;
+                y = encryptedPosition.Y;
+            }
             ByteMemoryManager.SetPixelBgra8(sourcePixels, x, y, sourcePixelColor, sourceWidth, sourceHeight);
+        }
+
+        private Point getEncryptedPosition(int x, int y, uint width, uint height)
+        {
+            var halfWidth = width / 2;
+            var halfHeight = height / 2;
+            var isInLeftHalf = x <= halfWidth;
+            var isInTopHalf = y <= halfHeight;
+
+            var encryptedX = isInLeftHalf ? Math.Clamp((x + halfWidth), 0, width) : Math.Clamp((x - halfWidth), 0, width);
+            var encryptedY = isInTopHalf ? Math.Clamp((y + halfHeight), 0, height) : Math.Clamp((y - halfHeight), 0, height);
+
+            return new Point((int)encryptedX, (int)encryptedY);
         }
 
         // Add this method to embed text using LSB

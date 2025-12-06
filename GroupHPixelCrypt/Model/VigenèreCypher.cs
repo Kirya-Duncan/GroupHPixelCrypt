@@ -16,13 +16,20 @@ namespace GroupHPixelCrypt.Model
         public static string Encrypt(string plainText, string keyword)
         {
             if (string.IsNullOrEmpty(plainText))
+            {
                 throw new ArgumentException("Plain text must not be empty.");
+            }
+
             if (string.IsNullOrEmpty(keyword))
+            {
                 throw new ArgumentException("Keyword must not be empty.");
+            }
 
             int keyLen = keyword.Count(char.IsLetter);
             if (keyLen == 0)
+            {
                 throw new ArgumentException("Keyword must contain at least one letter.");
+            }
 
             var encrypted = new System.Text.StringBuilder();
             int keyIndex = 0;
@@ -36,9 +43,13 @@ namespace GroupHPixelCrypt.Model
                     int shift = char.ToUpper(k) - 'A';
 
                     if (char.IsUpper(c))
+                    {
                         encrypted.Append((char)((((c - 'A') + shift) % CountEnglishLetters) + 'A'));
+                    }
                     else
+                    {
                         encrypted.Append((char)((((c - 'a') + shift) % CountEnglishLetters) + 'a'));
+                    }
 
                     keyIndex++;
                 }
@@ -54,13 +65,20 @@ namespace GroupHPixelCrypt.Model
         public static string Decrypt(string cipherText, string keyword)
         {
             if (string.IsNullOrEmpty(cipherText))
+            {
                 throw new ArgumentException("Cipher text must not be empty.");
+            }
+
             if (string.IsNullOrEmpty(keyword))
+            {
                 throw new ArgumentException("Keyword must not be empty.");
+            }
 
             int keyLen = keyword.Count(char.IsLetter);
             if (keyLen == 0)
+            {
                 throw new ArgumentException("Keyword must contain at least one letter.");
+            }
 
             var decrypted = new System.Text.StringBuilder();
             int keyIndex = 0;

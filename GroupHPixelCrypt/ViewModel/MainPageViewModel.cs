@@ -31,7 +31,6 @@ namespace GroupHPixelCrypt.ViewModel
         private SoftwareBitmap sourceBitmap;
 
         private SoftwareBitmap messageBitmap;
-        private SoftwareBitmap encryptedMessageBitmap;
         private SoftwareBitmap embeddedSourceBitmap;
 
         private SoftwareBitmap extractedMessageBitmap;
@@ -74,22 +73,31 @@ namespace GroupHPixelCrypt.ViewModel
         }
 
         private string keyword;
+        /// <summary>
+        /// the keyword used for encrypting and decrypting text messages
+        /// </summary>
         public string Keyword
         {
-            get => keyword;
+            get => this.keyword;
             set
             {
                 // Only allow A-Z and a-z
                 var filtered = value == null ? "" : new string(value.Where(char.IsLetter).ToArray());
                 if (filtered != value)
+                {
                     value = filtered;
-                keyword = value;
-                OnPropertyChanged();
+                }
+
+                this.keyword = value;
+                this.OnPropertyChanged();
             }
         }
 
         private string extractedText;
 
+        /// <summary>
+        /// 
+        /// </summary>
         public string ExtractedText
 
         {
@@ -239,6 +247,9 @@ namespace GroupHPixelCrypt.ViewModel
 
         #region Constructors
 
+        /// <summary>
+        /// the view model for the main page
+        /// </summary>
         public MainPageViewModel()
         {
             this.fileReader = new FileReader();
@@ -401,9 +412,6 @@ namespace GroupHPixelCrypt.ViewModel
             {
                 var bitsPerColorChannel = (byte)8;
 
-
-                var encrypt = false;
-
                 if (!this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
                         bitsPerColorChannel, this.EncryptMessage, MessageType.Image))
                 {
@@ -417,7 +425,7 @@ namespace GroupHPixelCrypt.ViewModel
 
                 this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
 
-                    bitsPerColorChannel, encrypt, MessageType.Image);
+                    bitsPerColorChannel, false, MessageType.Image);
 
                 this.modifiedSourceBitmap = this.sourceBitmap;
 
@@ -535,42 +543,40 @@ namespace GroupHPixelCrypt.ViewModel
             var file = await picker.PickSingleFileAsync();
             if (file == null)
 
+            {
                 return false; // User cancelled
-
-
+            }
 
             string text = await FileIO.ReadTextAsync(file);
 
-            LoadedText = text; // Display in the view
+            this.LoadedText = text; // Display in the view
 
             text =  VigenereCipher.Encrypt((this.Keyword) + this.LoadedText, this.Keyword);
 
             Debug.WriteLine("encrytped text =" + text);
             // Clear the message image so only text is shown
 
-            MessageImage = null;
+            this.MessageImage = null;
 
 
 
-            if (sourceBitmap == null)
+            if (this.sourceBitmap == null)
 
+            {
                 return false;
-
-
-
+            }
 
             var encrypt = !string.IsNullOrWhiteSpace(this.Keyword);
             Debug.WriteLine("encrypt is " + encrypt);
 
 
 
-            var success = hiddenMessageEmbedder.EmbedHiddenMessage(
-                sourceBitmap, text, (byte)bitsPerColorChannel, encrypt, MessageType.Text);
+            var success = this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, text, (byte)bitsPerColorChannel, encrypt, MessageType.Text);
 
             if (success)
             {
-                this.modifiedSourceBitmap = sourceBitmap;
-                ModifiedImage = await updateImageSource(this.modifiedSourceBitmap);
+                this.modifiedSourceBitmap = this.sourceBitmap;
+                this.ModifiedImage = await updateImageSource(this.modifiedSourceBitmap);
             }
 
            

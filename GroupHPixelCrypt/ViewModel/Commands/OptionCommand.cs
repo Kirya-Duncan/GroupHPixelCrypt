@@ -25,6 +25,10 @@ namespace GroupHPixelCrypt.ViewModel.Commands
 
         #region Constructors
 
+        /// <summary>
+        /// option command to you when an option is selected
+        /// </summary>
+        /// <param name="toExecute">command on weather it executes</param>
         public OptionCommand(Action toExecute)
         {
             this.execute = toExecute;
@@ -34,13 +38,25 @@ namespace GroupHPixelCrypt.ViewModel.Commands
 
         #region Methods
 
+        /// <summary>
+        /// the event for when the can execute changes
+        /// </summary>
         public event EventHandler CanExecuteChanged;
 
+        /// <summary>
+        /// if the command can execute
+        /// </summary>
+        /// <param name="parameter"> object to execute</param>
+        /// <returns></returns>
         public bool CanExecute(object parameter)
         {
             return true;
         }
 
+        /// <summary>
+        /// the object to execute
+        /// </summary>
+        /// <param name="parameter">the command to execute</param>
         public void Execute(object parameter)
         {
             if (parameter is string strParameter)

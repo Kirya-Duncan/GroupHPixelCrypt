@@ -16,14 +16,9 @@ namespace GroupHPixelCrypt.Model
     {
         #region Data members
 
-        private bool isEncrypted;
-
-        private byte bitsPerColorChannel = 8;
         private const int BitsInByte = 8;
         private const int BitsForAscii = 7;
         private readonly ImageShuffler decrypter = new ImageShuffler();
-
-        private bool isImage;
 
         #endregion
 
@@ -59,9 +54,7 @@ namespace GroupHPixelCrypt.Model
 
                     if (secondPixel)
                     {
-                        this.isEncrypted = Convert.ToBoolean(pixelColor.R & 0x01);
-                        this.bitsPerColorChannel = pixelColor.G;
-                        this.isImage = !Convert.ToBoolean(pixelColor.B & 0x01);
+                        Convert.ToBoolean(pixelColor.R & 0x01);
                     }
 
                     else
@@ -97,7 +90,7 @@ namespace GroupHPixelCrypt.Model
 
             var totalPixels = width * height;
 
-            ByteMemoryManager.CopyPixelData(source, out var sourcePtr, out var pixels);
+            ByteMemoryManager.CopyPixelData(source, out _, out var pixels);
 
             var sb = new StringBuilder();
 
@@ -165,7 +158,7 @@ namespace GroupHPixelCrypt.Model
                 return null; // Not enough pixels for metadata
             }
 
-            ByteMemoryManager.CopyPixelData(source, out var sourcePtr, out var pixels);
+            ByteMemoryManager.CopyPixelData(source, out _, out var pixels);
 
             var pixelColor =
                 ByteMemoryManager.GetPixelBgra8(pixels, 1, 0, (uint)source.PixelWidth, (uint)source.PixelHeight);

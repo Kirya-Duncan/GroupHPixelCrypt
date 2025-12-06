@@ -131,6 +131,7 @@
     <Compile Include="Model\HiddenMessageEmbedder.cs" />
     <Compile Include="Model\HiddenMessageExtractor.cs" />
     <Compile Include="Model\HiddenMessageValues.cs" />
+    <Compile Include="Model\ImageShuffler.cs" />
     <Compile Include="Model\MessageType.cs" />
     <Compile Include="ViewModel\Commands\OptionCommand.cs" />
     <Compile Include="ViewModel\InverseVisibilityConverter.cs" />

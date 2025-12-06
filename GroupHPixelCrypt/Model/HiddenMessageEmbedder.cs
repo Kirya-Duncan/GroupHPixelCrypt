@@ -16,7 +16,7 @@ namespace GroupHPixelCrypt.Model
     {
         #region Data members
         private const int BitsInByte = 8;
-
+        private ImageShuffler encrypter = new ImageShuffler();
         private const int ColorChanels = 3;
         //todo could this be renamed?
         private const int LeastSignificantBit = 7;
@@ -73,7 +73,8 @@ namespace GroupHPixelCrypt.Model
                 this.message = messageBitmap;
                 if (this.messageEncrypted)
                 {
-                    this.encryptMessage();
+                    ByteMemoryManager.CopyPixelData(this.source, out var _, out var pixels);
+                    this.encrypter.shuffleImage(this.message, pixels.Length, (uint)this.source.PixelWidth, (uint)this.source.PixelHeight);
                 }
                 this.modifySourceBitmap();
             }
@@ -121,50 +122,6 @@ namespace GroupHPixelCrypt.Model
             var heightTooLarge = messageHeight > sourceHeight;
 
             return widthTooLarge || heightTooLarge;
-        }
-
-        private void encryptMessage()
-        {
-            var sourceWidth = (uint)this.source.PixelWidth;
-            var sourceHeight = (uint)this.source.PixelHeight;
-            var messageWidth = (uint)this.message.PixelWidth;
-            var messageHeight = (uint)this.message.PixelHeight;
-
-            ByteMemoryManager.CopyPixelData(this.source, out var _, out var sourcePixels);
-            ByteMemoryManager.CopyPixelData(this.message, out var messagePtr, out var messagePixels);
-
-            var encryptedMessagePixels = new byte[sourcePixels.Length];
-            messagePixels.CopyTo(encryptedMessagePixels, 0);
-
-            for (var y = 0; y < sourceHeight; y++)
-            {
-                for (var x = 0; x < sourceWidth; x++)
-                {
-                    var encryptedPos = this.getEncryptedPosition(x, y, sourceWidth, sourceHeight);
-                    var encryptedColor = HiddenMessageValues.White;
-                    if (encryptedPos.X < messageWidth && encryptedPos.Y < messageHeight)
-                    {
-                        encryptedColor = ByteMemoryManager.GetPixelBgra8(messagePixels, encryptedPos.X, encryptedPos.Y, messageWidth,
-                            messageHeight);
-                    }
-                    ByteMemoryManager.SetPixelBgra8(encryptedMessagePixels, x, y, encryptedColor, sourceWidth, sourceHeight);
-                }
-            }
-
-            Marshal.Copy(encryptedMessagePixels, 0, messagePtr, encryptedMessagePixels.Length);
-        }
-
-        private Point getEncryptedPosition(int x, int y, uint width, uint height)
-        {
-            var halfWidth = (width / 2) - 1;
-            var halfHeight = (height / 2) - 1;
-            var isInLeftHalf = x <= halfWidth;
-            var isInTopHalf = y <= halfHeight;
-
-            var encryptedX = isInLeftHalf ? Math.Clamp((x + halfWidth), 0, width) : Math.Clamp((x - halfWidth), 0, width);
-            var encryptedY = isInTopHalf ? Math.Clamp((y + halfHeight), 0, height) : Math.Clamp((y - halfHeight), 0, height);
-
-            return new Point((int)encryptedX, (int)encryptedY);
         }
 
         private void modifySourceBitmap()

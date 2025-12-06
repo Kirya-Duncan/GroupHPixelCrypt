@@ -22,6 +22,7 @@ namespace GroupHPixelCrypt.Model
         private bool isEncrypted;
         private byte bitsPerColorChannel = 8;
         private bool isImage;
+        private ImageShuffler decrypter = new ImageShuffler();
 
         #endregion
 
@@ -74,6 +75,11 @@ namespace GroupHPixelCrypt.Model
             }
 
             Marshal.Copy(pixels, 0, sourcePtr, pixels.Length);
+
+            if (this.isEncrypted)
+            {
+                this.decrypter.shuffleImage(source, pixels.Length, pixelWidth, pixelHeight);
+            }
 
             return true;
         }

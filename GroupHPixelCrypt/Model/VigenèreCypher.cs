@@ -74,9 +74,13 @@ namespace GroupHPixelCrypt.Model
                     int shift = char.ToUpper(k) - 'A';
 
                     if (char.IsUpper(c))
+                    {
                         decrypted.Append((char)((((c - 'A') - shift + CountEnglishLetters) % CountEnglishLetters) + 'A'));
+                    }
                     else
+                    {
                         decrypted.Append((char)((((c - 'a') - shift + CountEnglishLetters) % CountEnglishLetters) + 'a'));
+                    }
 
                     keyIndex++;
                 }

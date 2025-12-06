@@ -3,6 +3,9 @@ using System.Windows.Input;
 
 namespace GroupHPixelCrypt.ViewModel.Commands
 {
+    /// <summary>
+    /// option command for handling option selections
+    /// </summary>
     public class OptionCommand : ICommand
     {
         #region Data members
@@ -13,6 +16,9 @@ namespace GroupHPixelCrypt.ViewModel.Commands
 
         #region Properties
 
+        /// <summary>
+        /// property indicating if the embed option should be visible
+        /// </summary>
         public bool EmbedShouldBeVisible { get; private set; }
 
         #endregion

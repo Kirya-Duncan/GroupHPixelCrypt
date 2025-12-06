@@ -5,6 +5,9 @@ using Windows.Graphics.Imaging;
 
 namespace GroupHPixelCrypt.Model
 {
+    /// <summary>
+    /// shuffles image pixels
+    /// </summary>
     public class ImageShuffler
     {
         #region Methods

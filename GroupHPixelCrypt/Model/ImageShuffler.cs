@@ -9,7 +9,7 @@ namespace GroupHPixelCrypt.Model
     {
         #region Methods
 
-        public void shuffleImage(SoftwareBitmap toShuffle, int length, uint width, uint height)
+        public void ShuffleImage(SoftwareBitmap toShuffle, int length, uint width, uint height)
         {
             var shuffleWidth = (uint)toShuffle.PixelWidth;
             var shuffleHeight = (uint)toShuffle.PixelHeight;

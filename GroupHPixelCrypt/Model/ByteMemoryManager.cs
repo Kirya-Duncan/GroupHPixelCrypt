@@ -80,7 +80,6 @@ namespace GroupHPixelCrypt.Model
             }
 
             var offset = (y * (int)width + x) * 4;
-            pixels[offset + 3] = color.A; // If not doing anything with alpha can skip this line
             pixels[offset + 2] = color.R;
             pixels[offset + 1] = color.G;
             pixels[offset] = color.B;

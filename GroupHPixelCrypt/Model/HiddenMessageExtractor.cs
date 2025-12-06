@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -19,6 +19,7 @@ namespace GroupHPixelCrypt.Model
         private bool isEncrypted;
 
         private byte bitsPerColorChannel = 8;
+        private readonly ImageShuffler decrypter = new ImageShuffler();
 
         private bool isImage;
 
@@ -165,6 +166,11 @@ namespace GroupHPixelCrypt.Model
             return sb.ToString();
         }
 
+        /// <summary>
+        ///     gets the message type hidden in the image
+        /// </summary>
+        /// <param name="source">the source image that you are trying to find the message type</param>
+        /// <returns>the message type or null if message type is not hidden</returns>
         public MessageType? DetectMessageType(SoftwareBitmap source)
 
         {
@@ -189,6 +195,7 @@ namespace GroupHPixelCrypt.Model
 
             var isText = (pixelColor.B & 0x01) == 1;
 
+            Debug.WriteLine(pixelColor.ToString());
             return isText ? MessageType.Text : MessageType.Image;
         }
 

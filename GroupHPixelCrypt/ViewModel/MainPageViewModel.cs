@@ -1,392 +1,739 @@
-using System;
+﻿using System;
+
 using System.Collections.Generic;
+
 using System.ComponentModel;
+
 using System.Diagnostics;
+
 using System.Runtime.CompilerServices;
+
 using System.Threading.Tasks;
+
 using Windows.Graphics.Imaging;
+
 using Windows.Storage;
+
 using Windows.Storage.Pickers;
+
 using Windows.UI.Xaml.Media;
+
 using Windows.UI.Xaml.Media.Imaging;
+
 using GroupHPixelCrypt.Model;
 
+
+
 namespace GroupHPixelCrypt.ViewModel
+
 {
+
     /// <summary>
+
     ///     The viewmodel for the main page
+
     /// </summary>
+
     public class MainPageViewModel : INotifyPropertyChanged
+
     {
+
         #region Data members
 
+
+
         private SoftwareBitmap sourceBitmap;
+
         private SoftwareBitmap messageBitmap;
+
         private SoftwareBitmap embeddedSourceBitmap;
+
         private SoftwareBitmap extractedMessageBitmap;
+
         private ImageSource sourceImage;
+
         private ImageSource messageImage;
+
         private ImageSource modifiedImage;
+
         private ImageSource embeddedSourceImage;
+
         private ImageSource extractedMessageImage;
+
         private SoftwareBitmap modifiedSourceSoftwareBitmap;
-        private bool isModifiedSourceAText ;
+
+        private bool isModifiedSourceAText;
+
+
 
         private readonly FileReader fileReader = new FileReader();
+
         private readonly FileWriter fileWriter = new FileWriter();
+
         private readonly HiddenMessageEmbedder hiddenMessageEmbedder = new HiddenMessageEmbedder();
+
         private readonly HiddenMessageExtractor hiddenMessageExtractor = new HiddenMessageExtractor();
 
+
+
         private string loadedText;
-        /// <summary>
-        /// loaded text from file to be embedded
-        /// </summary>
+
         public string LoadedText
+
         {
-            get => this.loadedText;
-            set {
-                this.loadedText = value;
-                this.OnPropertyChanged(); }
+
+            get => loadedText;
+
+            set { loadedText = value; OnPropertyChanged(); }
+
         }
+
+
 
         private string extractedText;
-        /// <summary>
-        /// the extracted text from an image with text hidden in it
-        /// </summary>
+
         public string ExtractedText
+
         {
-            get => this.extractedText;
-            set {
-                this.extractedText = value;
-                this.OnPropertyChanged(); }
+
+            get => extractedText;
+
+            set { extractedText = value; OnPropertyChanged(); }
+
         }
 
+
+
         #endregion
+
+
 
         #region Properties
 
+
+
         /// <summary>
+
         ///     The source for the image that will store embedded contents
+
         /// </summary>
+
         public ImageSource SourceImage
+
         {
+
             get => this.sourceImage;
+
             private set
+
             {
+
                 this.sourceImage = value;
+
                 this.OnPropertyChanged();
+
             }
+
         }
 
+
+
         /// <summary>
+
         ///     The source for the image that will be embedded in another
+
         /// </summary>
+
         public ImageSource MessageImage
+
         {
+
             get => this.messageImage;
+
             private set
+
             {
+
                 this.messageImage = value;
+
                 this.OnPropertyChanged();
+
             }
+
         }
 
+
+
         /// <summary>
+
         ///     The source for the combination of the sourceImage and messageImage
+
         /// </summary>
+
         public ImageSource ModifiedImage
+
         {
+
             get => this.modifiedImage;
+
             private set
+
             {
+
                 this.modifiedImage = value;
+
                 this.OnPropertyChanged();
+
             }
+
         }
 
+
+
         /// <summary>
+
         ///     The source for an image loaded in with a hidden message already in it
+
         /// </summary>
+
         public ImageSource EmbeddedSourceImage
+
         {
+
             get => this.embeddedSourceImage;
+
             private set
+
             {
+
                 this.embeddedSourceImage = value;
+
                 this.OnPropertyChanged();
+
             }
+
         }
 
+
+
         /// <summary>
+
         ///     The source for the message extracted from another image
+
         /// </summary>
+
         public ImageSource ExtractedMessageImage
+
         {
+
             get => this.extractedMessageImage;
+
             private set
+
             {
+
                 this.extractedMessageImage = value;
+
                 this.OnPropertyChanged();
+
             }
+
         }
+
+
 
         #endregion
 
-            #region Methods
+
+
+        #region Methods
+
+
 
         /// <summary>
+
         ///     Fired when a property is changed
+
         /// </summary>
+
         public event PropertyChangedEventHandler PropertyChanged;
 
+
+
         private void OnPropertyChanged([CallerMemberName] string propertyName = null)
+
         {
+
             this.PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
         }
 
+
+
         /// <summary>
+
         ///     Opens an image file and uses its contents for source image
+
         /// </summary>
+
         /// <returns>A Task</returns>
+
         public async Task OpenNewSourceFile()
+
         {
+
             var imageFile = await this.fileReader.SelectSourceImageFile();
 
+
+
             if (imageFile != null)
+
             {
-             
+
+
+
                 this.sourceBitmap = await obtainSoftwareBitmap(imageFile);
+
                 this.SourceImage = await updateImageSource(imageFile);
+
                 await this.attemptEmbedMessageIntoSource();
+
             }
+
         }
 
+
+
         /// <summary>
+
         ///     Opens an image file and uses its contents for message image
+
         /// </summary>
+
         /// <returns>A Task</returns>
+
         public async Task OpenNewMessageFile()
+
         {
+
             var imageFile = await this.fileReader.SelectSourceImageFile();
-            
+
+
+
             if (imageFile != null)
+
             {
+
                 this.messageBitmap = await obtainSoftwareBitmap(imageFile);
-                
+
+
+
                 this.MessageImage = await updateImageSource(imageFile);
+
                 await this.attemptEmbedMessageIntoSource();
+
             }
+
         }
 
+
+
         /// <summary>
+
         ///     Opens an image file and uses its contents for embedded source image
+
         /// </summary>
+
         /// <returns>A Task</returns>
+
         public async Task OpenNewEmbeddedSourceFile()
+
         {
+
             var imageFile = await this.fileReader.SelectSourceImageFile();
 
+
+
             if (imageFile != null)
+
             {
+
                 this.embeddedSourceBitmap = await obtainSoftwareBitmap(imageFile);
+
                 this.EmbeddedSourceImage = await updateImageSource(imageFile);
+
+
 
                 var messageType = this.hiddenMessageExtractor.DetectMessageType(this.embeddedSourceBitmap);
 
+
+
                 if (messageType == MessageType.Text)
+
                 {
+
                     this.ExtractedText = this.hiddenMessageExtractor.ExtractHiddenText(this.embeddedSourceBitmap);
+
                     this.ExtractedMessageImage = null;
+
                     Debug.WriteLine("extracted text  : " + this.ExtractedText);
+
                 }
+
                 else if (messageType == MessageType.Image)
+
                 {
+
+                    this.ExtractedText = null;
+
                     await this.attemptExtractMessageFromSource();
+
                 }
+
                 else
+
                 {
+
                     Debug.WriteLine("No hidden message detected.");
+
                 }
+
             }
+
         }
+
+
 
         private static async Task<SoftwareBitmap> obtainSoftwareBitmap(StorageFile imageFile)
+
         {
+
             SoftwareBitmap softwareBitmap;
 
+
+
             using (var stream = await imageFile.OpenAsync(FileAccessMode.Read))
+
             {
+
                 var decoder = await BitmapDecoder.CreateAsync(stream);
 
+
+
                 softwareBitmap = await decoder.GetSoftwareBitmapAsync();
+
             }
+
+
 
             return softwareBitmap;
+
         }
+
+
 
         private static async Task<ImageSource> updateImageSource(StorageFile imageFile)
+
         {
+
             if (imageFile != null)
+
             {
+
                 var bitmapImage = await obtainBitmapImage(imageFile);
+
                 return bitmapImage;
+
             }
+
+
 
             return null;
+
         }
+
+
 
         private static async Task<BitmapImage> obtainBitmapImage(StorageFile imageFile)
+
         {
+
             var inputStream = await imageFile.OpenReadAsync();
+
             var newImage = new BitmapImage();
+
             newImage.SetSource(inputStream);
+
             return newImage;
+
         }
+
+
 
         private async Task attemptEmbedMessageIntoSource()
+
         {
+
             if (this.SourceImage != null && this.MessageImage != null)
+
             {
+
                 var bitsPerColorChannel = (byte)8;
+
                 var encrypt = false;
 
+
+
                 if (!this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
+
                         bitsPerColorChannel, encrypt, MessageType.Image))
+
                 {
+
                     this.MessageImage = null;
+
                     throw new InvalidOperationException(
+
                         "Message image is too large to be embedded in source image.");
+
                 }
+
+
 
                 this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
+
                     bitsPerColorChannel, encrypt, MessageType.Image);
+
                 this.modifiedSourceSoftwareBitmap = this.sourceBitmap;
+
                 this.ModifiedImage = await updateImageSource(this.modifiedSourceSoftwareBitmap);
 
+
+
             }
+
         }
+
+
 
         private async Task attemptExtractMessageFromSource()
+
         {
+
             if (this.embeddedSourceImage != null)
+
             {
+
                 if (!this.isModifiedSourceAText)
+
                 {
+
                     this.hiddenMessageExtractor.ExtractHiddenMessage(this.embeddedSourceBitmap);
+
                     this.extractedMessageBitmap = this.embeddedSourceBitmap;
+
                     this.ExtractedMessageImage = await updateImageSource(this.extractedMessageBitmap);
+
                 }
+
                 else
+
                 {
+
                     this.hiddenMessageExtractor.ExtractHiddenText(this.embeddedSourceBitmap);
 
+
+
                 }
+
             }
+
         }
+
+
 
         private static async Task<ImageSource> updateImageSource(SoftwareBitmap softwareBitmap)
+
         {
+
             if (softwareBitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8 ||
+
                 softwareBitmap.BitmapAlphaMode == BitmapAlphaMode.Straight)
+
             {
+
                 softwareBitmap = SoftwareBitmap.Convert(softwareBitmap, BitmapPixelFormat.Bgra8,
+
                     BitmapAlphaMode.Premultiplied);
+
             }
+
+
 
             var bitmapSource = new SoftwareBitmapSource();
+
             await bitmapSource.SetBitmapAsync(softwareBitmap);
+
             return bitmapSource;
+
         }
 
+
+
         /// <summary>
+
         ///     Saves the contents of the modified image source to a file of the user's choice
+
         /// </summary>
+
         /// <returns>A Task</returns>
+
         public async Task SaveModifiedImage()
+
         {
+
             var fileSavePicker = new FileSavePicker
+
             {
+
                 SuggestedStartLocation = PickerLocationId.PicturesLibrary,
+
                 SuggestedFileName = "image"
+
             };
+
             fileSavePicker.FileTypeChoices.Add("PNG files", new List<string> { ".png" });
+
             var savefile = await fileSavePicker.PickSaveFileAsync();
 
+
+
             if (savefile != null)
+
             {
+
                 await this.fileWriter.SaveSoftwareBitmapToFile(this.modifiedSourceSoftwareBitmap, savefile);
+
             }
+
         }
 
+
+
         /// <summary>
+
         ///     Saves the contents of the extracted message image to a file of the user's choice
+
         /// </summary>
+
         /// <returns>A Task</returns>
+
         public async Task SaveExtractedMessage()
+
         {
+
             var fileSavePicker = new FileSavePicker
+
             {
+
                 SuggestedStartLocation = PickerLocationId.PicturesLibrary,
+
                 SuggestedFileName = "message"
+
             };
+
             fileSavePicker.FileTypeChoices.Add("PNG files", new List<string> { ".png" });
+
             fileSavePicker.FileTypeChoices.Add("BMP files", new List<string> { ".bmp" });
+
             var savefile = await fileSavePicker.PickSaveFileAsync();
 
+
+
             if (savefile != null)
+
             {
+
                 await this.fileWriter.SaveSoftwareBitmapToFile(this.extractedMessageBitmap, savefile);
+
             }
+
         }
 
 
-        /// <summary>
-        /// embeds text loaded from a file into the source image
-        /// </summary>
-        /// <returns></returns>
-        /// <exception cref="ArgumentException"></exception>
+
+
+
         public async Task<bool> EmbedTextFromFileAsync(int bitsPerColorChannel)
+
         {
+
             var picker = new FileOpenPicker();
+
             picker.FileTypeFilter.Add(".txt");
+
             picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
 
+
+
             StorageFile file = await picker.PickSingleFileAsync();
+
             if (file == null)
-            {
+
                 return false; // User cancelled
-            }
+
+
 
             string text = await FileIO.ReadTextAsync(file);
-            this.LoadedText = text; // Display in the view
+
+            LoadedText = text; // Display in the view
+
+
 
             // Clear the message image so only text is shown
-            this.MessageImage = null;
 
-            if (this.sourceBitmap == null)
-            {
+            MessageImage = null;
+
+
+
+            if (sourceBitmap == null)
+
                 return false;
-            }
-            var encrypt = false;
-            try
-            {
-                var success = this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, text, (byte)bitsPerColorChannel, encrypt, MessageType.Text);
-                if (success)
-                {
-                    this.modifiedSourceSoftwareBitmap = this.sourceBitmap;
-                    this.ModifiedImage = await updateImageSource(this.modifiedSourceSoftwareBitmap);
-                }
 
-                return success;
-            }
-            catch (ArgumentException msg)
+
+
+          
+
+            var encrypt = false;
+
+
+
+            var success = hiddenMessageEmbedder.EmbedHiddenMessage(
+
+                sourceBitmap, text, (byte)bitsPerColorChannel, encrypt, MessageType.Text);
+
+
+
+            if (success)
+
             {
-                this.LoadedText = null;
-                throw new ArgumentException(msg.Message);
-       
+
+                modifiedSourceSoftwareBitmap = sourceBitmap;
+
+                ModifiedImage = await updateImageSource(modifiedSourceSoftwareBitmap);
+
             }
+
+
+
+            return success;
+
         }
 
+
+
         #endregion
+
     }
+
 }

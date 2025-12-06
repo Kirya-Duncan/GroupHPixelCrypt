@@ -9,6 +9,13 @@ namespace GroupHPixelCrypt.Model
     {
         #region Methods
 
+        /// <summary>
+        /// shuffles the image pixels
+        /// </summary>
+        /// <param name="toShuffle">bitmap to shuffle</param>
+        /// <param name="length">length of the shuffle</param>
+        /// <param name="width">width to shuffle</param>
+        /// <param name="height">height to shuffle</param>
         public void ShuffleImage(SoftwareBitmap toShuffle, int length, uint width, uint height)
         {
             var shuffleWidth = (uint)toShuffle.PixelWidth;

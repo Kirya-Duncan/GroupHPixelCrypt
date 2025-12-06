@@ -6,14 +6,15 @@ using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using Windows.Graphics.Imaging;
 using Windows.Security.Cryptography.Core;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using Windows.UI.Xaml;
 using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Media.Imaging;
-
-
+using GroupHPixelCrypt.ViewModel.Commands;
 
 namespace GroupHPixelCrypt.ViewModel
 
@@ -53,7 +54,7 @@ namespace GroupHPixelCrypt.ViewModel
 
         private string loadedText;
 
-        private string extractedText;
+        //private string extractedText;
 
         #endregion
 
@@ -419,9 +420,9 @@ namespace GroupHPixelCrypt.ViewModel
 
                     bitsPerColorChannel, encrypt, MessageType.Image);
 
-                this.modifiedSourceSoftwareBitmap = this.sourceBitmap;
+                this.modifiedSourceBitmap = this.sourceBitmap;
 
-                this.ModifiedImage = await updateImageSource(this.modifiedSourceSoftwareBitmap);
+                this.ModifiedImage = await updateImageSource(this.modifiedSourceBitmap);
 
 
 
@@ -565,22 +566,15 @@ namespace GroupHPixelCrypt.ViewModel
 
 
             var success = hiddenMessageEmbedder.EmbedHiddenMessage(
-
                 sourceBitmap, text, (byte)bitsPerColorChannel, encrypt, MessageType.Text);
 
-
-
             if (success)
-
             {
-
-                modifiedSourceSoftwareBitmap = sourceBitmap;
-
-                ModifiedImage = await updateImageSource(modifiedSourceSoftwareBitmap);
-
+                this.modifiedSourceBitmap = sourceBitmap;
+                ModifiedImage = await updateImageSource(this.modifiedSourceBitmap);
             }
 
-            var text = await FileIO.ReadTextAsync(file);
+           
             this.LoadedText = text;
 
             this.MessageImage = null;

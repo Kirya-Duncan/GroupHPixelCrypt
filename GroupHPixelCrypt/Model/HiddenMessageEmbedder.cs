@@ -14,7 +14,9 @@ namespace GroupHPixelCrypt.Model
         #region Data members
 
         private const int ColorChannels = 3;
-
+        private const int BitsInByte = 8;
+        private const int MinBitsForAsciiChar = 7;
+        private const int StartingPixel = 0;
         private readonly ImageShuffler encrypter = new ImageShuffler();
 
         private SoftwareBitmap source;
@@ -89,7 +91,7 @@ namespace GroupHPixelCrypt.Model
                     var filteredText = string.Concat(text.Where(char.IsLetter));
                     var marker = HiddenMessageValues.SecretTextMessageMarker;
                     var totalMessageLength = filteredText.Length + marker.Length;
-                    var totalBitsNeeded = totalMessageLength * 8;
+                    var totalBitsNeeded = totalMessageLength * BitsInByte;
                     var totalPixels = sourceBitmap.PixelWidth * sourceBitmap.PixelHeight;
                     var minBitsPerChannel = (int)Math.Ceiling((double)totalBitsNeeded / (totalPixels * ColorChannels));
 
@@ -207,7 +209,7 @@ namespace GroupHPixelCrypt.Model
             ByteMemoryManager.SetPixelBgra8(sourcePixels, x, y, sourcePixelColor, sourceWidth, sourceHeight);
         }
 
-        // Add this method to embed text using LSB
+        
         private void embedTextMessage(string textMessage)
         {
             var marker = HiddenMessageValues.SecretTextMessageMarker;
@@ -219,7 +221,7 @@ namespace GroupHPixelCrypt.Model
             var channels = ColorChannels;
 
             var totalAvailableBits = totalPixels * channels * bitsPerChannel;
-            var totalBitsNeeded = fullMessage.Length * 8;
+            var totalBitsNeeded = fullMessage.Length * BitsInByte;
             if (totalBitsNeeded > totalAvailableBits)
             {
                 throw new ArgumentException(
@@ -228,14 +230,14 @@ namespace GroupHPixelCrypt.Model
 
             ByteMemoryManager.CopyPixelData(this.source, out var sourcePtr, out var sourcePixels);
 
-            var pixelIndex = 0;
+            var pixelIndex = StartingPixel;
 
             foreach (var c in fullMessage)
 
             {
                 var ascii = (byte)c;
 
-                for (var bit = 7; bit >= 0; bit--)
+                for (var bit = MinBitsForAsciiChar; bit >= StartingPixel; bit--)
                 {
                     var x = pixelIndex % width;
                     var y = pixelIndex / width;
@@ -256,7 +258,7 @@ namespace GroupHPixelCrypt.Model
                 }
             }
 
-            Marshal.Copy(sourcePixels, 0, sourcePtr, sourcePixels.Length);
+            Marshal.Copy(sourcePixels, StartingPixel, sourcePtr, sourcePixels.Length);
         }
 
         #endregion

@@ -8,6 +8,7 @@ namespace GroupHPixelCrypt.Model
     /// </summary>
     public static class VigenereCipher
     {
+        private const int CountEnglishLetters = 26;
         /// <summary>
         /// Encrypts the given plain text using the Vigenère cipher and keyword.
         /// Only letters are included in the output; all other characters (including spaces) are skipped.
@@ -35,13 +36,13 @@ namespace GroupHPixelCrypt.Model
                     int shift = char.ToUpper(k) - 'A';
 
                     if (char.IsUpper(c))
-                        encrypted.Append((char)((((c - 'A') + shift) % 26) + 'A'));
+                        encrypted.Append((char)((((c - 'A') + shift) % CountEnglishLetters) + 'A'));
                     else
-                        encrypted.Append((char)((((c - 'a') + shift) % 26) + 'a'));
+                        encrypted.Append((char)((((c - 'a') + shift) % CountEnglishLetters) + 'a'));
 
                     keyIndex++;
                 }
-                // else: skip non-letter characters (including spaces)
+              
             }
             return encrypted.ToString();
         }
@@ -73,13 +74,13 @@ namespace GroupHPixelCrypt.Model
                     int shift = char.ToUpper(k) - 'A';
 
                     if (char.IsUpper(c))
-                        decrypted.Append((char)((((c - 'A') - shift + 26) % 26) + 'A'));
+                        decrypted.Append((char)((((c - 'A') - shift + CountEnglishLetters) % CountEnglishLetters) + 'A'));
                     else
-                        decrypted.Append((char)((((c - 'a') - shift + 26) % 26) + 'a'));
+                        decrypted.Append((char)((((c - 'a') - shift + CountEnglishLetters) % CountEnglishLetters) + 'a'));
 
                     keyIndex++;
                 }
-                // else: skip non-letter characters (including spaces)
+              
             }
             return decrypted.ToString();
         }

@@ -1,26 +1,17 @@
-﻿using System;
-
+﻿using GroupHPixelCrypt.Model;
+using System;
 using System.Collections.Generic;
-
 using System.ComponentModel;
-
 using System.Diagnostics;
-
+using System.Linq;
 using System.Runtime.CompilerServices;
-
 using System.Threading.Tasks;
-
 using Windows.Graphics.Imaging;
-
+using Windows.Security.Cryptography.Core;
 using Windows.Storage;
-
 using Windows.Storage.Pickers;
-
 using Windows.UI.Xaml.Media;
-
 using Windows.UI.Xaml.Media.Imaging;
-
-using GroupHPixelCrypt.Model;
 
 
 
@@ -88,7 +79,20 @@ namespace GroupHPixelCrypt.ViewModel
 
         }
 
-
+        private string keyword;
+        public string Keyword
+        {
+            get => keyword;
+            set
+            {
+                // Only allow A-Z and a-z
+                var filtered = value == null ? "" : new string(value.Where(char.IsLetter).ToArray());
+                if (filtered != value)
+                    value = filtered;
+                keyword = value;
+                OnPropertyChanged();
+            }
+        }
 
         private string extractedText;
 
@@ -370,10 +374,10 @@ namespace GroupHPixelCrypt.ViewModel
 
                 if (messageType == MessageType.Text)
 
-                {
+                {//tobe
 
                     this.ExtractedText = this.hiddenMessageExtractor.ExtractHiddenText(this.embeddedSourceBitmap);
-
+                    this.ExtractedText = VigenereCipher.Decrypt(this.ExtractedText, this.Keyword);
                     this.ExtractedMessageImage = null;
 
                     Debug.WriteLine("extracted text  : " + this.ExtractedText);
@@ -480,9 +484,8 @@ namespace GroupHPixelCrypt.ViewModel
 
                 var bitsPerColorChannel = (byte)8;
 
+
                 var encrypt = false;
-
-
 
                 if (!this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
 
@@ -492,13 +495,11 @@ namespace GroupHPixelCrypt.ViewModel
 
                     this.MessageImage = null;
 
-                    throw new InvalidOperationException(
-
-                        "Message image is too large to be embedded in source image.");
+                    throw new InvalidOperationException("Message image is too large to be embedded in source image.");
 
                 }
 
-
+                
 
                 this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
 
@@ -665,7 +666,6 @@ namespace GroupHPixelCrypt.ViewModel
 
 
         public async Task<bool> EmbedTextFromFileAsync(int bitsPerColorChannel)
-
         {
 
             var picker = new FileOpenPicker();
@@ -688,8 +688,9 @@ namespace GroupHPixelCrypt.ViewModel
 
             LoadedText = text; // Display in the view
 
+            text =  VigenereCipher.Encrypt((this.Keyword) + this.LoadedText, this.Keyword);
 
-
+            Debug.WriteLine("encrytped text =" + text);
             // Clear the message image so only text is shown
 
             MessageImage = null;
@@ -702,9 +703,9 @@ namespace GroupHPixelCrypt.ViewModel
 
 
 
-          
 
-            var encrypt = false;
+            var encrypt = !string.IsNullOrWhiteSpace(this.Keyword);
+            Debug.WriteLine("encrypt is " + encrypt);
 
 
 

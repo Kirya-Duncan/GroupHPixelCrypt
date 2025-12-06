@@ -93,6 +93,11 @@
                         Content="Open text message"
                 Margin="10,0,0,0"
                 Click="openTextMessageButton_Click" />
+            <TextBlock Text="Keyword:" Margin="0,10,0,0"/>
+            <TextBox
+                Text="{Binding Keyword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                PlaceholderText="Enter keyword (A-Z, a-z only)"
+                MaxLength="32"/>
         </StackPanel>
 
         <Button Content="Save Modified" Grid.Column="4" Grid.Row="{StaticResource EmbedButtonsRow}"

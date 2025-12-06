@@ -126,6 +126,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Model\ByteMemoryManager.cs" />
+    <Compile Include="Model\VigenèreCypher.cs" />
     <Compile Include="Model\FileReader.cs" />
     <Compile Include="Model\FileWriter.cs" />
     <Compile Include="Model\HiddenMessageEmbedder.cs" />

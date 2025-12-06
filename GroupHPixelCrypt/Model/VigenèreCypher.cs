@@ -1,0 +1,87 @@
+﻿using System;
+using System.Linq;
+
+namespace GroupHPixelCrypt.Model
+{
+    /// <summary>
+    /// Static class for Vigenère cipher encryption and decryption.
+    /// </summary>
+    public static class VigenereCipher
+    {
+        /// <summary>
+        /// Encrypts the given plain text using the Vigenère cipher and keyword.
+        /// Only letters are included in the output; all other characters (including spaces) are skipped.
+        /// </summary>
+        public static string Encrypt(string plainText, string keyword)
+        {
+            if (string.IsNullOrEmpty(plainText))
+                throw new ArgumentException("Plain text must not be empty.");
+            if (string.IsNullOrEmpty(keyword))
+                throw new ArgumentException("Keyword must not be empty.");
+
+            int keyLen = keyword.Count(char.IsLetter);
+            if (keyLen == 0)
+                throw new ArgumentException("Keyword must contain at least one letter.");
+
+            var encrypted = new System.Text.StringBuilder();
+            int keyIndex = 0;
+            string filteredKeyword = new string(keyword.Where(char.IsLetter).ToArray());
+
+            foreach (char c in plainText)
+            {
+                if (char.IsLetter(c))
+                {
+                    char k = filteredKeyword[keyIndex % filteredKeyword.Length];
+                    int shift = char.ToUpper(k) - 'A';
+
+                    if (char.IsUpper(c))
+                        encrypted.Append((char)((((c - 'A') + shift) % 26) + 'A'));
+                    else
+                        encrypted.Append((char)((((c - 'a') + shift) % 26) + 'a'));
+
+                    keyIndex++;
+                }
+                // else: skip non-letter characters (including spaces)
+            }
+            return encrypted.ToString();
+        }
+
+        /// <summary>
+        /// Decrypts the given cipher text using the Vigenère cipher and keyword.
+        /// Only letters are included in the output; all other characters (including spaces) are skipped.
+        /// </summary>
+        public static string Decrypt(string cipherText, string keyword)
+        {
+            if (string.IsNullOrEmpty(cipherText))
+                throw new ArgumentException("Cipher text must not be empty.");
+            if (string.IsNullOrEmpty(keyword))
+                throw new ArgumentException("Keyword must not be empty.");
+
+            int keyLen = keyword.Count(char.IsLetter);
+            if (keyLen == 0)
+                throw new ArgumentException("Keyword must contain at least one letter.");
+
+            var decrypted = new System.Text.StringBuilder();
+            int keyIndex = 0;
+            string filteredKeyword = new string(keyword.Where(char.IsLetter).ToArray());
+
+            foreach (char c in cipherText)
+            {
+                if (char.IsLetter(c))
+                {
+                    char k = filteredKeyword[keyIndex % filteredKeyword.Length];
+                    int shift = char.ToUpper(k) - 'A';
+
+                    if (char.IsUpper(c))
+                        decrypted.Append((char)((((c - 'A') - shift + 26) % 26) + 'A'));
+                    else
+                        decrypted.Append((char)((((c - 'a') - shift + 26) % 26) + 'a'));
+
+                    keyIndex++;
+                }
+                // else: skip non-letter characters (including spaces)
+            }
+            return decrypted.ToString();
+        }
+    }
+}

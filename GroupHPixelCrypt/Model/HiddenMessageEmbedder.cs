@@ -1,5 +1,6 @@
 using System;
-
+using System.Diagnostics;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 using Windows.Graphics.Imaging;
@@ -22,7 +23,7 @@ namespace GroupHPixelCrypt.Model
 
         #region Data members
 
-
+        private const int ColorChanels = 3;
 
         private SoftwareBitmap source;
 
@@ -114,7 +115,7 @@ namespace GroupHPixelCrypt.Model
 
                 {
 
-                    return false;
+                   throw new ArgumentException("message is too large to embed ");
 
                 }
 
@@ -132,16 +133,48 @@ namespace GroupHPixelCrypt.Model
 
                 var text = messageContent as string;
 
+
+
                 if (string.IsNullOrEmpty(text))
 
-                    throw new ArgumentException("Message content must be a non-empty string for text embedding.");
+                {
+
+                    throw new ArgumentException("Text content must be a non-empty string for text embedding.");
+
+                }
 
 
 
-                if (text.Length * 8 > sourceBitmap.PixelWidth * sourceBitmap.PixelHeight)
+                string filteredText = string.Concat(text.Where(char.IsLetter));
 
-                    return false;
+                string marker = HiddenMessageValues.SecretTextMessageMarker;
 
+                int totalMessageLength = filteredText.Length + marker.Length;
+
+                int totalBitsNeeded = totalMessageLength * 8;
+
+
+
+                int totalPixels = sourceBitmap.PixelWidth * sourceBitmap.PixelHeight;
+
+                // Calculate minimum bits per color channel required
+
+                int minBitsPerChannel = (int)Math.Ceiling((double)totalBitsNeeded / (totalPixels * ColorChanels));
+
+
+
+                if (bitsPerClrChannel < minBitsPerChannel)
+                {
+                    
+                    throw new ArgumentException(
+                        
+                        $"Text message is too large to be embedded in source image. " +
+
+                        $"You need at least more bits per color channel in the source image to embed this message."
+
+                    );
+
+                }
 
 
                 this.embedTextMessage(text);

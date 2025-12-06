@@ -1,7 +1,7 @@
-﻿using System;
+using System;
 
 using System.Collections.Generic;
-
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 using System.Text;
@@ -31,8 +31,7 @@ namespace GroupHPixelCrypt.Model
         private bool isEncrypted;
 
         private byte bitsPerColorChannel = 8;
-
-        private bool isImage;
+        private readonly ImageShuffler decrypter = new ImageShuffler();
 
 
 
@@ -111,9 +110,6 @@ namespace GroupHPixelCrypt.Model
                         this.isEncrypted = Convert.ToBoolean(pixelColor.R & 0x01);
 
                         this.bitsPerColorChannel = pixelColor.G;
-
-                        this.isImage = !Convert.ToBoolean(pixelColor.B & 0x01);
-
                     }
 
                     else
@@ -138,7 +134,10 @@ namespace GroupHPixelCrypt.Model
 
             Marshal.Copy(pixels, 0, sourcePtr, pixels.Length);
 
-
+            if (this.isEncrypted)
+            {
+                this.decrypter.shuffleImage(source, pixels.Length, pixelWidth, pixelHeight);
+            }
 
             return true;
 
@@ -242,6 +241,11 @@ namespace GroupHPixelCrypt.Model
 
         }
 
+        /// <summary>
+        ///     gets the message type hidden in the image
+        /// </summary>
+        /// <param name="source">the source image that you are trying to find the message type</param>
+        /// <returns>the message type or null if message type is not hidden</returns>
         public MessageType? DetectMessageType(SoftwareBitmap source)
 
         {
@@ -258,7 +262,7 @@ namespace GroupHPixelCrypt.Model
 
 
 
-            ByteMemoryManager.CopyPixelData(source, out var sourcePtr, out var pixels);
+            ByteMemoryManager.CopyPixelData(source, out _, out var pixels);
 
 
 
@@ -270,6 +274,8 @@ namespace GroupHPixelCrypt.Model
 
             bool isText = (pixelColor.B & 0x01) == 1;
 
+            Debug.WriteLine(pixelColor.ToString());
+            var isText = (pixelColor.B & 0x01) == 1;
             return isText ? MessageType.Text : MessageType.Image;
 
         }

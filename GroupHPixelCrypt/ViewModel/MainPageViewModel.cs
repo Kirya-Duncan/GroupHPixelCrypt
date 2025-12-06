@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 using System.Collections.Generic;
 
@@ -9,18 +9,19 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 using System.Threading.Tasks;
-
+using System.Windows.Input;
 using Windows.Graphics.Imaging;
 
 using Windows.Storage;
 
 using Windows.Storage.Pickers;
-
+using Windows.UI.Xaml;
 using Windows.UI.Xaml.Media;
 
 using Windows.UI.Xaml.Media.Imaging;
 
 using GroupHPixelCrypt.Model;
+using GroupHPixelCrypt.ViewModel.Commands;
 
 
 
@@ -40,75 +41,99 @@ namespace GroupHPixelCrypt.ViewModel
 
         #region Data members
 
-
-
+        private Visibility embedItemsVisibility;
+        private bool encryptMessage;
         private SoftwareBitmap sourceBitmap;
 
         private SoftwareBitmap messageBitmap;
-
+        private SoftwareBitmap encryptedMessageBitmap;
         private SoftwareBitmap embeddedSourceBitmap;
 
         private SoftwareBitmap extractedMessageBitmap;
-
+        private SoftwareBitmap modifiedSourceBitmap;
         private ImageSource sourceImage;
 
         private ImageSource messageImage;
-
+        private ImageSource encryptedMessageImage;
         private ImageSource modifiedImage;
 
         private ImageSource embeddedSourceImage;
 
         private ImageSource extractedMessageImage;
 
-        private SoftwareBitmap modifiedSourceSoftwareBitmap;
-
-        private bool isModifiedSourceAText;
-
-
-
-        private readonly FileReader fileReader = new FileReader();
-
-        private readonly FileWriter fileWriter = new FileWriter();
-
-        private readonly HiddenMessageEmbedder hiddenMessageEmbedder = new HiddenMessageEmbedder();
-
-        private readonly HiddenMessageExtractor hiddenMessageExtractor = new HiddenMessageExtractor();
+        private readonly FileReader fileReader;
+        private readonly FileWriter fileWriter;
+        private readonly HiddenMessageEmbedder hiddenMessageEmbedder;
+        private readonly HiddenMessageExtractor hiddenMessageExtractor;
 
 
 
         private string loadedText;
 
-        public string LoadedText
-
-        {
-
-            get => loadedText;
-
-            set { loadedText = value; OnPropertyChanged(); }
-
-        }
-
-
-
         private string extractedText;
-
-        public string ExtractedText
-
-        {
-
-            get => extractedText;
-
-            set { extractedText = value; OnPropertyChanged(); }
-
-        }
-
-
 
         #endregion
 
-
-
         #region Properties
+
+        /// <summary>
+        ///     loaded text from file to be embedded
+        /// </summary>
+        public string LoadedText
+
+        {
+            get => this.loadedText;
+            set
+            {
+                this.loadedText = value;
+                this.OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        ///     the extracted text from an image with text hidden in it
+        /// </summary>
+        public string ExtractedText
+
+        {
+            get => this.extractedText;
+            set
+            {
+                this.extractedText = value;
+                this.OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        ///     The visibility of elements pertaining to embedding a new message
+        /// </summary>
+        public Visibility EmbedItemsVisibility
+        {
+            get => this.embedItemsVisibility;
+            private set
+            {
+                this.embedItemsVisibility = value;
+                this.OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        ///     If the message will be encrypted in the modified image
+        /// </summary>
+        public bool EncryptMessage
+        {
+            get => this.encryptMessage;
+            set
+            {
+                this.encryptMessage = value;
+                this.OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        ///     The command to execute when an option is clicked
+        /// </summary>
+        public ICommand OptionClickedCommand { get; }
 
 
 
@@ -165,7 +190,19 @@ namespace GroupHPixelCrypt.ViewModel
 
 
         /// <summary>
+        ///     The source for the encrypted version of the message image
+        /// </summary>
+        public ImageSource EncryptedMessageImage
+        {
+            get => this.encryptedMessageImage;
+            private set
+            {
+                this.encryptedMessageImage = value;
+                this.OnPropertyChanged();
+            }
+        }
 
+        /// <summary>
         ///     The source for the combination of the sourceImage and messageImage
 
         /// </summary>
@@ -244,7 +281,20 @@ namespace GroupHPixelCrypt.ViewModel
 
         #endregion
 
+        #region Constructors
 
+        public MainPageViewModel()
+        {
+            this.fileReader = new FileReader();
+            this.fileWriter = new FileWriter();
+            this.hiddenMessageEmbedder = new HiddenMessageEmbedder();
+            this.hiddenMessageExtractor = new HiddenMessageExtractor();
+
+            this.EmbedItemsVisibility = Visibility.Visible;
+            this.OptionClickedCommand = new OptionCommand(this.OnOptionClicked);
+        }
+
+        #endregion
 
         #region Methods
 
@@ -258,7 +308,17 @@ namespace GroupHPixelCrypt.ViewModel
 
         public event PropertyChangedEventHandler PropertyChanged;
 
-
+        private void OnOptionClicked()
+        {
+            if (this.OptionClickedCommand is OptionCommand optionCommand && optionCommand.EmbedShouldBeVisible)
+            {
+                this.EmbedItemsVisibility = Visibility.Visible;
+            }
+            else
+            {
+                this.EmbedItemsVisibility = Visibility.Collapsed;
+            }
+        }
 
         private void OnPropertyChanged([CallerMemberName] string propertyName = null)
 
@@ -289,9 +349,6 @@ namespace GroupHPixelCrypt.ViewModel
             if (imageFile != null)
 
             {
-
-
-
                 this.sourceBitmap = await obtainSoftwareBitmap(imageFile);
 
                 this.SourceImage = await updateImageSource(imageFile);
@@ -318,15 +375,11 @@ namespace GroupHPixelCrypt.ViewModel
 
             var imageFile = await this.fileReader.SelectSourceImageFile();
 
-
-
             if (imageFile != null)
 
             {
 
                 this.messageBitmap = await obtainSoftwareBitmap(imageFile);
-
-
 
                 this.MessageImage = await updateImageSource(imageFile);
 
@@ -365,41 +418,18 @@ namespace GroupHPixelCrypt.ViewModel
 
 
                 var messageType = this.hiddenMessageExtractor.DetectMessageType(this.embeddedSourceBitmap);
-
-
-
-                if (messageType == MessageType.Text)
-
+                Debug.WriteLine("Message type to extract is " + messageType);
+                switch (messageType)
                 {
-
-                    this.ExtractedText = this.hiddenMessageExtractor.ExtractHiddenText(this.embeddedSourceBitmap);
-
-                    this.ExtractedMessageImage = null;
-
-                    Debug.WriteLine("extracted text  : " + this.ExtractedText);
-
+                    case MessageType.Image:
+                        await this.attemptExtractMessageFromSource();
+                        break;
+                    case MessageType.Text:
+                        this.ExtractedText = this.hiddenMessageExtractor.ExtractHiddenText(this.embeddedSourceBitmap);
+                        this.ExtractedMessageImage = null;
+                        break;
                 }
-
-                else if (messageType == MessageType.Image)
-
-                {
-
-                    this.ExtractedText = null;
-
-                    await this.attemptExtractMessageFromSource();
-
-                }
-
-                else
-
-                {
-
-                    Debug.WriteLine("No hidden message detected.");
-
-                }
-
             }
-
         }
 
 
@@ -480,14 +510,10 @@ namespace GroupHPixelCrypt.ViewModel
 
                 var bitsPerColorChannel = (byte)8;
 
-                var encrypt = false;
-
 
 
                 if (!this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
-
-                        bitsPerColorChannel, encrypt, MessageType.Image))
-
+                        bitsPerColorChannel, this.EncryptMessage, MessageType.Image))
                 {
 
                     this.MessageImage = null;
@@ -498,18 +524,10 @@ namespace GroupHPixelCrypt.ViewModel
 
                 }
 
-
-
-                this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
-
-                    bitsPerColorChannel, encrypt, MessageType.Image);
-
-                this.modifiedSourceSoftwareBitmap = this.sourceBitmap;
-
-                this.ModifiedImage = await updateImageSource(this.modifiedSourceSoftwareBitmap);
-
-
-
+                this.modifiedSourceBitmap = this.sourceBitmap;
+                this.encryptedMessageBitmap = this.messageBitmap;
+                this.ModifiedImage = await updateImageSource(this.modifiedSourceBitmap);
+                this.EncryptedMessageImage = await updateImageSource(this.encryptedMessageBitmap);
             }
 
         }
@@ -523,6 +541,10 @@ namespace GroupHPixelCrypt.ViewModel
             if (this.embeddedSourceImage != null)
 
             {
+                this.hiddenMessageExtractor.ExtractHiddenMessage(this.embeddedSourceBitmap);
+                this.extractedMessageBitmap = this.embeddedSourceBitmap;
+                this.ExtractedMessageImage = await updateImageSource(this.extractedMessageBitmap);
+            }
 
                 if (!this.isModifiedSourceAText)
 
@@ -611,9 +633,7 @@ namespace GroupHPixelCrypt.ViewModel
             if (savefile != null)
 
             {
-
-                await this.fileWriter.SaveSoftwareBitmapToFile(this.modifiedSourceSoftwareBitmap, savefile);
-
+                await this.fileWriter.SaveSoftwareBitmapToFile(this.modifiedSourceBitmap, savefile);
             }
 
         }
@@ -660,10 +680,11 @@ namespace GroupHPixelCrypt.ViewModel
 
         }
 
-
-
-
-
+        /// <summary>
+        ///     embeds text loaded from a file into the source image
+        /// </summary>
+        /// <returns></returns>
+        /// <exception cref="ArgumentException"></exception>
         public async Task<bool> EmbedTextFromFileAsync(int bitsPerColorChannel)
 
         {
@@ -674,63 +695,38 @@ namespace GroupHPixelCrypt.ViewModel
 
             picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
 
-
-
-            StorageFile file = await picker.PickSingleFileAsync();
-
+            var file = await picker.PickSingleFileAsync();
             if (file == null)
-
-                return false; // User cancelled
-
-
-
-            string text = await FileIO.ReadTextAsync(file);
-
-            LoadedText = text; // Display in the view
-
-
-
-            // Clear the message image so only text is shown
-
-            MessageImage = null;
-
-
-
-            if (sourceBitmap == null)
-
-                return false;
-
-
-
-          
-
-            var encrypt = false;
-
-
-
-            var success = hiddenMessageEmbedder.EmbedHiddenMessage(
-
-                sourceBitmap, text, (byte)bitsPerColorChannel, encrypt, MessageType.Text);
-
-
-
-            if (success)
-
             {
-
-                modifiedSourceSoftwareBitmap = sourceBitmap;
-
-                ModifiedImage = await updateImageSource(modifiedSourceSoftwareBitmap);
-
+                return false;
             }
 
+            var text = await FileIO.ReadTextAsync(file);
+            this.LoadedText = text;
 
+            this.MessageImage = null;
 
-            return success;
+                return false;
+            }
 
+            try
+            {
+                var success = this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, text,
+                    (byte)bitsPerColorChannel, this.encryptMessage, MessageType.Text);
+                if (success)
+                {
+                    this.modifiedSourceBitmap = this.sourceBitmap;
+                    this.ModifiedImage = await updateImageSource(this.modifiedSourceBitmap);
+                }
+
+                return success;
+            }
+            catch (ArgumentException msg)
+            {
+                this.LoadedText = null;
+                throw new ArgumentException(msg.Message);
+            }
         }
-
-
 
         #endregion
 

@@ -1,5 +1,6 @@
 using System;
 using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
 
 // The Blank Page item template is documented at https://go.microsoft.com/fwlink/?LinkId=402352&clcid=0x409
 
@@ -18,7 +19,6 @@ namespace GroupHPixelCrypt.View
         public MainPage()
         {
             this.InitializeComponent();
-            
         }
 
         #endregion
@@ -40,7 +40,6 @@ namespace GroupHPixelCrypt.View
             {
                 this.errorPopup(exception.Message);
             }
-            
         }
 
         private async void saveModifiedButton_Click(object sender, RoutedEventArgs e)
@@ -62,9 +61,8 @@ namespace GroupHPixelCrypt.View
         {
             try
             {
-                // Get selected BPCC from ComboBox
-                int bitsPerChannel = 1; // Default
-                if (BitsPerChannelComboBox.SelectedItem is Windows.UI.Xaml.Controls.ComboBoxItem selectedItem)
+                var bitsPerChannel = 1;
+                if (this.bitsPerChannelComboBox.SelectedItem is ComboBoxItem selectedItem)
                 {
                     bitsPerChannel = int.Parse(selectedItem.Content.ToString());
                 }
@@ -74,14 +72,12 @@ namespace GroupHPixelCrypt.View
             catch (Exception exception)
             {
                 this.errorPopup(exception.Message);
-                
             }
-
         }
 
         private async void errorPopup(string message)
         {
-            var dialog = new Windows.UI.Xaml.Controls.ContentDialog
+            var dialog = new ContentDialog
             {
                 Title = "Error",
                 Content = message,

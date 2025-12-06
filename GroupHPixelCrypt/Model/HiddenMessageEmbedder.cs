@@ -23,23 +23,21 @@ namespace GroupHPixelCrypt.Model
 
         #region Data members
 
-        private const int ColorChanels = 3;
+        private const int ColorChannels = 3;
+
+        private readonly ImageShuffler encrypter = new ImageShuffler();
 
         private SoftwareBitmap source;
 
         private SoftwareBitmap message;
 
         private byte bitsPerColorChannel;
-
-        private bool encryptMessage;
-
+        private bool messageEncrypted;
         private MessageType messageType;
 
 
 
         #endregion
-
-
 
         #region Methods
 
@@ -58,15 +56,9 @@ namespace GroupHPixelCrypt.Model
         /// <param name="bitsPerClrChannel">The bits per color channel</param>
 
         /// <param name="encrypt">Will the message be encrypted</param>
-
-        /// <param name="messageT">The type of message to be embedded</param>
-
-        /// 
-
+        /// <param name="hiddenMessageType">The type of message to be embedded</param>
         public bool EmbedHiddenMessage(SoftwareBitmap sourceBitmap, object messageContent,
-
-            byte bitsPerClrChannel, bool encrypt, MessageType messageT)
-
+            byte bitsPerClrChannel, bool encrypt, MessageType hiddenMessageType)
         {
 
             if (sourceBitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
@@ -82,21 +74,13 @@ namespace GroupHPixelCrypt.Model
             this.source = sourceBitmap;
 
             this.bitsPerColorChannel = bitsPerClrChannel;
+            this.messageEncrypted = encrypt;
+            this.messageType = hiddenMessageType;
 
-            this.encryptMessage = encrypt;
-
-            this.messageType = messageT;
-
-
-
-            if (messageT == MessageType.Image)
-
+            if (hiddenMessageType == MessageType.Image)
             {
-
-                var messageBitmap = messageContent as SoftwareBitmap;
-
-                if (messageBitmap == null)
-
+                if (!(messageContent is SoftwareBitmap messageBitmap))
+                {
                     throw new ArgumentException("Message content must be a SoftwareBitmap for image embedding.");
 
 
@@ -122,18 +106,20 @@ namespace GroupHPixelCrypt.Model
 
 
                 this.message = messageBitmap;
+                if (this.messageEncrypted)
+                {
+                    ByteMemoryManager.CopyPixelData(this.source, out _, out var pixels);
+                    this.encrypter.shuffleImage(this.message, pixels.Length, (uint)this.source.PixelWidth,
+                        (uint)this.source.PixelHeight);
+                }
 
                 this.modifySourceBitmap();
 
             }
-
-            else if (messageT == MessageType.Text)
-
+            else if (hiddenMessageType == MessageType.Text)
             {
 
                 var text = messageContent as string;
-
-
 
                 if (string.IsNullOrEmpty(text))
 
@@ -158,20 +144,14 @@ namespace GroupHPixelCrypt.Model
                 int totalPixels = sourceBitmap.PixelWidth * sourceBitmap.PixelHeight;
 
                 // Calculate minimum bits per color channel required
-
-                int minBitsPerChannel = (int)Math.Ceiling((double)totalBitsNeeded / (totalPixels * ColorChanels));
-
-
+                var minBitsPerChannel = (int)Math.Ceiling((double)totalBitsNeeded / (totalPixels * ColorChannels));
 
                 if (bitsPerClrChannel < minBitsPerChannel)
                 {
                     
                     throw new ArgumentException(
-                        
-                        $"Text message is too large to be embedded in source image. " +
-
-                        $"You need at least more bits per color channel in the source image to embed this message."
-
+                        "Text message is too large to be embedded in source image. " +
+                        $"You need at least {minBitsPerChannel} bits per color channel in the source image to embed this message."
                     );
 
                 }
@@ -186,8 +166,6 @@ namespace GroupHPixelCrypt.Model
             return true;
 
         }
-
-
 
         private bool messageTooLarge(SoftwareBitmap sourceBitmap, SoftwareBitmap messageBitmap)
 
@@ -264,9 +242,7 @@ namespace GroupHPixelCrypt.Model
             var messageWidth = (uint)this.message.PixelWidth;
 
             var messageHeight = (uint)this.message.PixelHeight;
-
-            var encryptMask = this.encryptMessage ? (byte)0x01 : (byte)0x00;
-
+            var encryptMask = this.messageEncrypted ? (byte)0x01 : (byte)0x00;
             var imageMask = this.messageType == MessageType.Image ? (byte)0x00 : (byte)0x01;
 
 
@@ -302,11 +278,11 @@ namespace GroupHPixelCrypt.Model
             else if (isSecondPixel)
 
             {
-
+                sourcePixelColor.R &= 0xFE;
                 sourcePixelColor.R |= encryptMask;
 
                 sourcePixelColor.G = this.bitsPerColorChannel;
-
+                sourcePixelColor.B &= 0xFE;
                 sourcePixelColor.B |= imageMask;
 
             }
@@ -332,32 +308,22 @@ namespace GroupHPixelCrypt.Model
 
 
         // Add this method to embed text using LSB
-
-        private void embedTextMessage(string message)
-
+        private void embedTextMessage(string textMessage)
         {
+            var marker = HiddenMessageValues.SecretTextMessageMarker;
+            var fullMessage = textMessage + marker;
+            var width = this.source.PixelWidth;
+            var height = this.source.PixelHeight;
+            var totalPixels = width * height;
+            int bitsPerChannel = this.bitsPerColorChannel;
+            var channels = ColorChannels; // R, G, B
 
-            // Append end-of-message marker
-
-            string marker = HiddenMessageValues.SecretTextMessageMarker;
-
-            string fullMessage = message + marker;
-
-
-
-            int width = this.source.PixelWidth;
-
-            int height = this.source.PixelHeight;
-
-            int totalPixels = width * height;
-
-            int requiredPixels = fullMessage.Length * 8;
-
-            if (requiredPixels > totalPixels)
-
-                throw new ArgumentException("Image does not contain enough pixels for the message and marker.");
-
-
+            var totalAvailableBits = totalPixels * channels * bitsPerChannel;
+            var totalBitsNeeded = fullMessage.Length * 8;
+            if (totalBitsNeeded > totalAvailableBits)
+            {
+                throw new ArgumentException("Image does not contain enough capacity for the textMessage and marker.");
+            }
 
             ByteMemoryManager.CopyPixelData(this.source, out var sourcePtr, out var sourcePixels);
 
@@ -373,21 +339,25 @@ namespace GroupHPixelCrypt.Model
 
                 for (int bit = 7; bit >= 0; bit--)
 
+                var ascii = (byte)fullMessage[i];
+                for (var bit = 7; bit >= 0; bit--)
                 {
+                    int pixelNum = bitIndex / (channels * bitsPerChannel);
+                    int channelNum = (bitIndex / bitsPerChannel) % channels;
+                    int bitInChannel = bitIndex % bitsPerChannel;
 
-                    int x = pixelIndex % width;
-
-                    int y = pixelIndex / width;
-
-                    if (y >= height) break;
+                    var x = pixelNum % width;
+                    var y = pixelNum / width;
+                    if (y >= height)
+                    {
+                        break;
+                    }
 
 
 
                     var color = ByteMemoryManager.GetPixelBgra8(sourcePixels, x, y, (uint)width, (uint)height);
 
-
-
-                    byte bitValue = (byte)((ascii >> bit) & 0x01);
+                    var bitValue = (byte)((ascii >> bit) & 0x01);
 
                     color.B = (byte)((color.B & 0xFE) | bitValue);
 

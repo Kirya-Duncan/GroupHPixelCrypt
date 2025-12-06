@@ -4,12 +4,15 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using Windows.UI.Xaml;
 using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Media.Imaging;
 using GroupHPixelCrypt.Model;
+using GroupHPixelCrypt.ViewModel.Commands;
 
 namespace GroupHPixelCrypt.ViewModel
 {
@@ -20,6 +23,8 @@ namespace GroupHPixelCrypt.ViewModel
     {
         #region Data members
 
+        private Visibility embedItemsVisibility;
+        private bool encryptMessage;
         private SoftwareBitmap sourceBitmap;
         private SoftwareBitmap messageBitmap;
         private SoftwareBitmap embeddedSourceBitmap;
@@ -32,10 +37,10 @@ namespace GroupHPixelCrypt.ViewModel
         private SoftwareBitmap modifiedSourceSoftwareBitmap;
         private bool isModifiedSourceAText ;
 
-        private readonly FileReader fileReader = new FileReader();
-        private readonly FileWriter fileWriter = new FileWriter();
-        private readonly HiddenMessageEmbedder hiddenMessageEmbedder = new HiddenMessageEmbedder();
-        private readonly HiddenMessageExtractor hiddenMessageExtractor = new HiddenMessageExtractor();
+        private readonly FileReader fileReader;
+        private readonly FileWriter fileWriter;
+        private readonly HiddenMessageEmbedder hiddenMessageEmbedder;
+        private readonly HiddenMessageExtractor hiddenMessageExtractor;
 
         private string loadedText;
         /// <summary>
@@ -64,6 +69,34 @@ namespace GroupHPixelCrypt.ViewModel
         #endregion
 
         #region Properties
+
+        /// <summary>
+        ///     The visibility of elements pertaining to embedding a new message
+        /// </summary>
+        public Visibility EmbedItemsVisibility
+        {
+            get => this.embedItemsVisibility;
+            private set
+            {
+                this.embedItemsVisibility = value;
+                this.OnPropertyChanged();
+            }
+        }
+
+        public bool EncryptMessage
+        {
+            get => this.encryptMessage;
+            private set
+            {
+                this.encryptMessage = value;
+                this.OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        ///     The command to execute when an option is clicked
+        /// </summary>
+        public ICommand OptionClickedCommand { get; private set; }
 
         /// <summary>
         ///     The source for the image that will store embedded contents
@@ -132,7 +165,30 @@ namespace GroupHPixelCrypt.ViewModel
 
         #endregion
 
-            #region Methods
+        public MainPageViewModel()
+        {
+            this.fileReader = new FileReader();
+            this.fileWriter = new FileWriter();
+            this.hiddenMessageEmbedder = new HiddenMessageEmbedder();
+            this.hiddenMessageExtractor = new HiddenMessageExtractor();
+
+            this.EmbedItemsVisibility = Visibility.Visible;
+            this.OptionClickedCommand = new OptionCommand(this.OnOptionClicked);
+        }
+
+        #region Methods
+
+        private void OnOptionClicked()
+        {
+            if (this.OptionClickedCommand is OptionCommand optionCommand && optionCommand.EmbedShouldBeVisible)
+            {
+                this.EmbedItemsVisibility = Visibility.Visible;
+            }
+            else
+            {
+                this.EmbedItemsVisibility = Visibility.Collapsed;
+            }
+        }
 
         /// <summary>
         ///     Fired when a property is changed
@@ -248,10 +304,9 @@ namespace GroupHPixelCrypt.ViewModel
             if (this.SourceImage != null && this.MessageImage != null)
             {
                 var bitsPerColorChannel = (byte)8;
-                var encrypt = false;
 
                 if (!this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
-                        bitsPerColorChannel, encrypt, MessageType.Image))
+                        bitsPerColorChannel, this.encryptMessage, MessageType.Image))
                 {
                     this.MessageImage = null;
                     throw new InvalidOperationException(
@@ -259,7 +314,7 @@ namespace GroupHPixelCrypt.ViewModel
                 }
 
                 this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, this.messageBitmap,
-                    bitsPerColorChannel, encrypt, MessageType.Image);
+                    bitsPerColorChannel, this.encryptMessage, MessageType.Image);
                 this.modifiedSourceSoftwareBitmap = this.sourceBitmap;
                 this.ModifiedImage = await updateImageSource(this.modifiedSourceSoftwareBitmap);
 
@@ -354,23 +409,21 @@ namespace GroupHPixelCrypt.ViewModel
             StorageFile file = await picker.PickSingleFileAsync();
             if (file == null)
             {
-                return false; // User cancelled
+                return false;
             }
 
             string text = await FileIO.ReadTextAsync(file);
-            this.LoadedText = text; // Display in the view
+            this.LoadedText = text;
 
-            // Clear the message image so only text is shown
             this.MessageImage = null;
 
             if (this.sourceBitmap == null)
             {
                 return false;
             }
-            var encrypt = false;
             try
             {
-                var success = this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, text, (byte)bitsPerColorChannel, encrypt, MessageType.Text);
+                var success = this.hiddenMessageEmbedder.EmbedHiddenMessage(this.sourceBitmap, text, (byte)bitsPerColorChannel, this.encryptMessage, MessageType.Text);
                 if (success)
                 {
                     this.modifiedSourceSoftwareBitmap = this.sourceBitmap;

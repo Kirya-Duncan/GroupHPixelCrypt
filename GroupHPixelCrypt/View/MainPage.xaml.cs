@@ -62,9 +62,8 @@ namespace GroupHPixelCrypt.View
         {
             try
             {
-                // Get selected BPCC from ComboBox
                 int bitsPerChannel = 1; // Default
-                if (BitsPerChannelComboBox.SelectedItem is Windows.UI.Xaml.Controls.ComboBoxItem selectedItem)
+                if (this.bitsPerChannelComboBox.SelectedItem is Windows.UI.Xaml.Controls.ComboBoxItem selectedItem)
                 {
                     bitsPerChannel = int.Parse(selectedItem.Content.ToString());
                 }

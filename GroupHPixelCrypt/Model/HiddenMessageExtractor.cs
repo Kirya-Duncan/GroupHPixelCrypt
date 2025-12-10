@@ -4,7 +4,6 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Windows.Graphics.Imaging;
 
-
 namespace GroupHPixelCrypt.Model
 
 {
@@ -36,8 +35,12 @@ namespace GroupHPixelCrypt.Model
                 source = SoftwareBitmap.Convert(source, BitmapPixelFormat.Bgra8);
             }
 
+            var isEncrypted = false;
+
             var pixelWidth = (uint)source.PixelWidth;
+
             var pixelHeight = (uint)source.PixelHeight;
+
             ByteMemoryManager.CopyPixelData(source, out var sourcePtr, out var pixels);
 
             for (var y = 0; y < pixelHeight; y++)
@@ -45,8 +48,11 @@ namespace GroupHPixelCrypt.Model
                 for (var x = 0; x < pixelWidth; x++)
                 {
                     var firstPixel = x == 0 && y == 0;
+
                     var secondPixel = x == 1 && y == 0;
+
                     var pixelColor = ByteMemoryManager.GetPixelBgra8(pixels, x, y, pixelWidth, pixelHeight);
+
                     if (firstPixel && !pixelColor.Equals(HiddenMessageValues.SecretMessageColor))
                     {
                         return false;
@@ -54,12 +60,13 @@ namespace GroupHPixelCrypt.Model
 
                     if (secondPixel)
                     {
-                        Convert.ToBoolean(pixelColor.R & 0x01);
+                        isEncrypted = Convert.ToBoolean(pixelColor.R & 0x01);
                     }
 
                     else
                     {
                         var leastSigBitIsSet = Convert.ToBoolean(pixelColor.B & 0x01);
+
                         pixelColor = leastSigBitIsSet ? HiddenMessageValues.White : HiddenMessageValues.Black;
                     }
 
@@ -68,6 +75,12 @@ namespace GroupHPixelCrypt.Model
             }
 
             Marshal.Copy(pixels, 0, sourcePtr, pixels.Length);
+
+            if (isEncrypted)
+            {
+                this.decrypter.ShuffleImage(source, pixels.Length, pixelWidth, pixelHeight);
+            }
+
             return true;
         }
 
@@ -132,7 +145,6 @@ namespace GroupHPixelCrypt.Model
                     // Remove marker from result
                     var result = sb.ToString(0, sb.Length - marker.Length);
                     return result;
-
                 }
             }
 

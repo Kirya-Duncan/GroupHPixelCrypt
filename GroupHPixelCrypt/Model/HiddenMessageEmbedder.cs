@@ -57,19 +57,18 @@ namespace GroupHPixelCrypt.Model
             switch (hiddenMessageType)
             {
                 case MessageType.Image:
-                    var messageBitmap = messageContent as SoftwareBitmap;
-                    if (messageBitmap?.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
+                    this.message = messageContent as SoftwareBitmap;
+                    if (this.message?.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
                     {
-                        messageBitmap = SoftwareBitmap.Convert(messageBitmap, BitmapPixelFormat.Bgra8);
+                        this.message = SoftwareBitmap.Convert(this.message, BitmapPixelFormat.Bgra8);
                     }
 
-                    if (this.messageTooLarge(sourceBitmap, messageBitmap))
+                    if (messageTooLarge(sourceBitmap, this.message))
 
                     {
                         throw new ArgumentException("message is too large to embed ");
                     }
 
-                    this.message = messageBitmap;
                     if (this.messageEncrypted)
                     {
                         ByteMemoryManager.CopyPixelData(this.source, out _, out var pixels);
@@ -112,7 +111,7 @@ namespace GroupHPixelCrypt.Model
             return true;
         }
 
-        private bool messageTooLarge(SoftwareBitmap sourceBitmap, SoftwareBitmap messageBitmap)
+        private static bool messageTooLarge(SoftwareBitmap sourceBitmap, SoftwareBitmap messageBitmap)
 
         {
             var sourceWidth = (uint)sourceBitmap.PixelWidth;
@@ -209,7 +208,6 @@ namespace GroupHPixelCrypt.Model
             ByteMemoryManager.SetPixelBgra8(sourcePixels, x, y, sourcePixelColor, sourceWidth, sourceHeight);
         }
 
-        
         private void embedTextMessage(string textMessage)
         {
             var marker = HiddenMessageValues.SecretTextMessageMarker;
@@ -218,9 +216,8 @@ namespace GroupHPixelCrypt.Model
             var height = this.source.PixelHeight;
             var totalPixels = width * height;
             int bitsPerChannel = this.bitsPerColorChannel;
-            var channels = ColorChannels;
 
-            var totalAvailableBits = totalPixels * channels * bitsPerChannel;
+            var totalAvailableBits = totalPixels * ColorChannels * bitsPerChannel;
             var totalBitsNeeded = fullMessage.Length * BitsInByte;
             if (totalBitsNeeded > totalAvailableBits)
             {

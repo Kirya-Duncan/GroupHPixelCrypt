@@ -6,14 +6,14 @@ using Windows.Graphics.Imaging;
 namespace GroupHPixelCrypt.Model
 {
     /// <summary>
-    /// shuffles image pixels
+    ///     shuffles image pixels
     /// </summary>
     public class ImageShuffler
     {
         #region Methods
 
         /// <summary>
-        /// shuffles the image pixels
+        ///     shuffles the image pixels
         /// </summary>
         /// <param name="toShuffle">bitmap to shuffle</param>
         /// <param name="length">length of the shuffle</param>
@@ -33,7 +33,7 @@ namespace GroupHPixelCrypt.Model
             {
                 for (var x = 0; x < width; x++)
                 {
-                    var encryptedPos = this.getShuffledPosition(x, y, width, height);
+                    var encryptedPos = getShuffledPosition(x, y, width, height);
                     var encryptedColor = HiddenMessageValues.White;
                     if (encryptedPos.X < shuffleWidth && encryptedPos.Y < shuffleHeight)
                     {
@@ -49,7 +49,7 @@ namespace GroupHPixelCrypt.Model
             Marshal.Copy(encryptedMessagePixels, 0, messagePtr, encryptedMessagePixels.Length);
         }
 
-        private Point getShuffledPosition(int x, int y, uint width, uint height)
+        private static Point getShuffledPosition(int x, int y, uint width, uint height)
         {
             var halfWidth = width / 2 - 1;
             var halfHeight = height / 2 - 1;

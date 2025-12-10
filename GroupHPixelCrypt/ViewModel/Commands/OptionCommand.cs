@@ -4,7 +4,7 @@ using System.Windows.Input;
 namespace GroupHPixelCrypt.ViewModel.Commands
 {
     /// <summary>
-    /// option command for handling option selections
+    ///     option command for handling option selections
     /// </summary>
     public class OptionCommand : ICommand
     {
@@ -17,7 +17,7 @@ namespace GroupHPixelCrypt.ViewModel.Commands
         #region Properties
 
         /// <summary>
-        /// property indicating if the embed option should be visible
+        ///     property indicating if the embed option should be visible
         /// </summary>
         public bool EmbedShouldBeVisible { get; private set; }
 
@@ -26,7 +26,7 @@ namespace GroupHPixelCrypt.ViewModel.Commands
         #region Constructors
 
         /// <summary>
-        /// option command to you when an option is selected
+        ///     option command to you when an option is selected
         /// </summary>
         /// <param name="toExecute">command on weather it executes</param>
         public OptionCommand(Action toExecute)
@@ -39,12 +39,12 @@ namespace GroupHPixelCrypt.ViewModel.Commands
         #region Methods
 
         /// <summary>
-        /// the event for when the can execute changes
+        ///     the event for when the can execute changes
         /// </summary>
         public event EventHandler CanExecuteChanged;
 
         /// <summary>
-        /// if the command can execute
+        ///     if the command can execute
         /// </summary>
         /// <param name="parameter"> object to execute</param>
         /// <returns></returns>
@@ -54,7 +54,7 @@ namespace GroupHPixelCrypt.ViewModel.Commands
         }
 
         /// <summary>
-        /// the object to execute
+        ///     the object to execute
         /// </summary>
         /// <param name="parameter">the command to execute</param>
         public void Execute(object parameter)

@@ -38,7 +38,7 @@ namespace GroupHPixelCrypt.View
             }
             catch (Exception exception)
             {
-                this.errorPopup(exception.Message);
+                errorPopup(exception.Message);
             }
         }
 
@@ -71,11 +71,11 @@ namespace GroupHPixelCrypt.View
             }
             catch (Exception exception)
             {
-                this.errorPopup(exception.Message);
+                errorPopup(exception.Message);
             }
         }
 
-        private async void errorPopup(string message)
+        private static async void errorPopup(string message)
         {
             var dialog = new ContentDialog
             {

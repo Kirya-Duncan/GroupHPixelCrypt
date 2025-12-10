@@ -353,6 +353,7 @@ namespace GroupHPixelCrypt.ViewModel
                         break;
                     case MessageType.Text:
                         this.ExtractedText = this.hiddenMessageExtractor.ExtractHiddenText(this.embeddedSourceBitmap);
+
                         this.ExtractedText = VigenereCipher.Decrypt(this.ExtractedText, this.Keyword);
 
                         this.ExtractedMessageImage = null;

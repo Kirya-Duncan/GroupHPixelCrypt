@@ -345,19 +345,17 @@ namespace GroupHPixelCrypt.ViewModel
                 this.EmbeddedSourceImage = await updateImageSource(imageFile);
 
                 var messageType = this.hiddenMessageExtractor.DetectMessageType(this.embeddedSourceBitmap);
-
-
-
-                if (messageType == MessageType.Text)
-
-                {//tobe
-
-                    this.ExtractedText = this.hiddenMessageExtractor.ExtractHiddenText(this.embeddedSourceBitmap);
-                    this.ExtractedText = VigenereCipher.Decrypt(this.ExtractedText, this.Keyword);
-                    this.ExtractedMessageImage = null;
-
-                    Debug.WriteLine("extracted text  : " + this.ExtractedText);
-
+                Debug.WriteLine("Message type to extract is " + messageType);
+                switch (messageType)
+                {
+                    case MessageType.Image:
+                        await this.attemptExtractMessageFromSource();
+                        break;
+                    case MessageType.Text:
+                        this.ExtractedText = this.hiddenMessageExtractor.ExtractHiddenText(this.embeddedSourceBitmap);
+                        this.ExtractedText = VigenereCipher.Decrypt(this.ExtractedText, this.Keyword);
+                        this.ExtractedMessageImage = null;
+                        break;
                 }
             }
         }
